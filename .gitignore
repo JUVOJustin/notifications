@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tgz
+artifacts/
+playwright-report/
+test-results/
+.wrangler/
+.env
+.env.*
+!.env.schema
+.dev.vars*
+*.tsbuildinfo
+coverage/
+*.log

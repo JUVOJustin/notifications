@@ -1,0 +1,11 @@
+pre-commit:
+  commands:
+    format:
+      glob: "*.{ts,js,mjs,md,json,yml,yaml}"
+      run: pnpm exec ultracite fix {staged_files}
+      stage_fixed: true
+
+pre-push:
+  commands:
+    verify:
+      run: pnpm run verify

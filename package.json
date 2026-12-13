@@ -1,0 +1,104 @@
+{
+  "name": "@juvojustin/notifications",
+  "version": "0.1.0",
+  "description": "Personal inboxes, digests and durable outbound delivery through Chat SDK for Node.js and Cloudflare Workers.",
+  "keywords": [
+    "chat-sdk",
+    "cloudflare-d1",
+    "digests",
+    "inbox",
+    "notifications",
+    "postgres",
+    "sqlite"
+  ],
+  "homepage": "https://github.com/JUVOJustin/notifications#readme",
+  "bugs": {
+    "url": "https://github.com/JUVOJustin/notifications/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JUVOJustin/notifications.git"
+  },
+  "files": [
+    "dist",
+    "migrations",
+    "docs"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./sqlite": {
+      "types": "./dist/sqlite.d.ts",
+      "import": "./dist/sqlite.js"
+    },
+    "./d1": {
+      "types": "./dist/d1.d.ts",
+      "import": "./dist/d1.js"
+    },
+    "./postgres": {
+      "types": "./dist/postgres.d.ts",
+      "import": "./dist/postgres.js"
+    },
+    "./migrations": {
+      "types": "./dist/migrations.d.ts",
+      "import": "./dist/migrations.js"
+    },
+    "./chat-state": {
+      "types": "./dist/chat-state.d.ts",
+      "import": "./dist/chat-state.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "prepare": "lefthook install",
+    "build": "tsc -p tsconfig.json",
+    "check": "node scripts/embed-migrations.mjs --check && pnpm exec ultracite check && pnpm run build && tsc -p tsconfig.test.json",
+    "fix": "ultracite fix",
+    "test": "timeout -k 5s 90s vitest run",
+    "test:worker": "timeout -k 5s 90s vitest run --config vitest.worker.config.ts",
+    "test:postgres": "timeout -k 5s 90s vitest run --config vitest.postgres.config.ts",
+    "test:changed": "timeout -k 5s 90s vitest run --passWithNoTests --changed",
+    "pack:check": "node scripts/pack-check.mjs",
+    "prepack": "pnpm run build",
+    "verify": "pnpm run check && pnpm run test && pnpm run test:worker && pnpm run pack:check && node examples/garden.mjs",
+    "preinstall": "npx only-allow pnpm",
+    "demo": "pnpm run build && node examples/garden.mjs"
+  },
+  "dependencies": {
+    "chat": "^4.48.0"
+  },
+  "devDependencies": {
+    "@chat-adapter/state-memory": "4.48.0",
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@cloudflare/workers-types": "5.20261210.1",
+    "@interfere/landmines": "0.1.1",
+    "@types/node": "24.19.5",
+    "@types/pg": "^8.15.6",
+    "esbuild": "0.28.2",
+    "lefthook": "2.2.4",
+    "only-allow": "1.2.2",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "pg": "^8.16.3",
+    "typescript": "6.0.3",
+    "ultracite": "8.3.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.157.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@12.16.1"
+}
