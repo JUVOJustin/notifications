@@ -2,6 +2,7 @@ import type { NotificationType } from "./contracts.js";
 import { channelOf } from "./definitions.js";
 import { cancelEmpty, change, stopQueued } from "./runtime.js";
 import type { Context } from "./runtime.js";
+import { mappedPreference, saveChoices } from "./subscriptions.js";
 import { key, lookup, sql } from "./values.js";
 
 export interface TypePreference {
@@ -21,6 +22,12 @@ export const preferencesFor = async (
   user: string,
   type: NotificationType
 ) => {
+  const topic = ctx.catalog.byType.get(type.id);
+
+  if (topic) {
+    return mappedPreference(ctx, user, type, topic);
+  }
+
   const rows = await ctx.db.query<StoredPreference>(
     "SELECT channel, enabled FROM nt_preferences WHERE tenant = ? AND owner_id = ? AND type_id = ?",
     [ctx.tenant, key(user, "user"), type.id]
@@ -70,6 +77,20 @@ export const setPreference = async (
 
   if (input.enabled !== true && input.enabled !== false) {
     throw new TypeError("Expected a boolean preference");
+  }
+
+  const topic = ctx.catalog.byType.get(type.id);
+
+  if (topic) {
+    await saveChoices(ctx, "default", user, [
+      {
+        subscription: topic.id,
+        channel: input.channel,
+        enabled: input.enabled,
+      },
+    ]);
+
+    return;
   }
 
   await change(ctx, (statements) => {

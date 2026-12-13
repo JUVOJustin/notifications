@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Benachrichtigungen im Garten</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: var(--foreground, light-dark(#142b28, #eef8f3));
+        --quiet: color-mix(
+          in srgb,
+          var(--muted-foreground, light-dark(#4e6361, #b2c9c4)) 72%,
+          var(--ink)
+        );
+        --line: var(--border, light-dark(#cedbd6, #41574e));
+        --active: color-mix(
+          in srgb,
+          var(--primary, light-dark(#08685d, #72dcc0)) 12%,
+          light-dark(#08685d, #72dcc0)
+        );
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: var(--font-sans, system-ui, sans-serif);
+      }
+      main {
+        max-inline-size: 58rem;
+        margin-inline: auto;
+      }
+      fieldset {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        border: 0;
+        border-block-end: 1px solid var(--line);
+        margin: 0;
+        padding: 0;
+        min-inline-size: 0;
+      }
+      legend {
+        position: absolute;
+        clip-path: inset(50%);
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+      }
+      label,
+      button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-block-size: 2.75rem;
+        font-size: 0.875rem;
+        color: var(--quiet);
+        font-weight: 500;
+        cursor: pointer;
+      }
+      label {
+        position: relative;
+      }
+      input {
+        accent-color: var(--active);
+        inline-size: 1rem;
+        block-size: 1rem;
+        margin: 0;
+      }
+      label:has(:checked) {
+        color: var(--ink);
+      }
+      label:has(:checked)::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 -1px;
+        block-size: 2px;
+        background: var(--active);
+      }
+      button {
+        border: 0;
+        background: none;
+        font-family: inherit;
+        margin-inline-start: auto;
+        padding: 0 0.25rem;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+      label:hover,
+      button:hover {
+        color: var(--ink);
+      }
+      input:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--active);
+        outline-offset: 3px;
+      }
+      p {
+        margin: 0.625rem 0 0;
+        font-size: 0.8125rem;
+        color: var(--quiet);
+        line-height: 1.5;
+      }
+      notification-preferences,
+      notification-subscription {
+        --notification-background: var(
+          --background,
+          light-dark(#fcfefd, #152320)
+        );
+        --notification-accent: var(--active);
+        --notification-text: var(--ink);
+        --notification-muted: var(--quiet);
+        --notification-divider: var(--line);
+        --notification-group: var(--secondary, light-dark(#edf4f1, #20332f));
+      }
+      @media (max-width: 33rem) {
+        fieldset {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0 0.75rem;
+        }
+        button {
+          margin: 0;
+          justify-self: start;
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <fieldset>
+        <legend>Darstellung der Benachrichtigungseinstellungen</legend>
+        <label
+          ><input
+            type="radio"
+            name="view"
+            value="matrix"
+            checked
+          />Matrix</label
+        >
+        <label><input type="radio" name="view" value="list" />Liste</label>
+        <label><input type="radio" name="view" value="compact" />Kompakt</label>
+        <label
+          ><input type="radio" name="view" value="single" />Einzelabo</label
+        >
+        <button type="button">Zurücksetzen</button>
+      </fieldset>
+      <notification-preferences></notification-preferences>
+      <notification-subscription
+        subscription="plants"
+        hidden
+      ></notification-subscription>
+      <p>
+        Beispiel mit fiktiven Daten. Änderungen gelten nur in dieser Ansicht. Es
+        wird nichts verschickt.
+      </p>
+    </main>
+    <script>
+      /* application */
+    </script>
+  </body>
+</html>

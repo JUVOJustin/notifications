@@ -18,6 +18,7 @@ import { preferencesFor, setPreference } from "./preferences.js";
 import type { TypePreference } from "./preferences.js";
 import { configure } from "./runtime.js";
 import type { Context } from "./runtime.js";
+import { subscriptionApi } from "./subscriptions.js";
 import { key, lookup } from "./values.js";
 
 export { defineNotification } from "./definitions.js";
@@ -55,10 +56,31 @@ export type { TypePreference } from "./preferences.js";
 
 export type { Confirmation, DispatchReport } from "./dispatch.js";
 
+export type {
+  ChannelLabel,
+  ChoiceRule,
+  SubscriptionCatalog,
+  SubscriptionDefinition,
+  LocalizedText,
+} from "./catalog.js";
+
+export type {
+  PreferenceMatrix,
+  PreferenceChange,
+  ChannelInfo,
+  SubscriptionRow,
+} from "./matrix.js";
+
+export type { Subscriber, SubscriberQuery } from "./subscriptions.js";
+
 export type { DeliveryFilter } from "./history.js";
 
 const scoped = (ctx: Context) => ({
   notify: (event: NotificationEvent) => enqueue(ctx, event),
+  subscriptions: (scope = "default") => ({
+    ...subscriptionApi(ctx, scope),
+    notify: (event: NotificationEvent) => enqueue(ctx, event, scope),
+  }),
   inbox: (userId: string) => inbox(ctx, userId),
   getPreference: (userId: string, type: string) =>
     preferencesFor(ctx, userId, lookup(ctx.types, type, "notification type")),

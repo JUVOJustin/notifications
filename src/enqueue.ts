@@ -8,23 +8,19 @@ import type {
   Template,
 } from "./contracts.js";
 import { channelOf } from "./definitions.js";
+import { normalizeUsers } from "./members.js";
 import { preferencesFor } from "./preferences.js";
 import { change } from "./runtime.js";
 import type { Changes, Context } from "./runtime.js";
-import {
-  digest,
-  encode,
-  indexById,
-  integer,
-  key,
-  lookup,
-  sql,
-} from "./values.js";
+import { subscribers } from "./subscriptions.js";
+import { digest, encode, integer, key, lookup, sql } from "./values.js";
 
 interface Request {
   ctx: Context;
   type: NotificationType;
   snapshot: string;
+  scope: string;
+  subscription?: string;
   eventId: string;
   now: number;
 }
@@ -32,44 +28,8 @@ interface Request {
 interface Destination {
   recipient: Recipient;
   kind: Audience["kind"];
+  enabled?: string[];
 }
-
-const normalize = (
-  recipient: Recipient,
-  kind: Audience["kind"],
-  ctx: Context
-) => {
-  const routes = Object.fromEntries(
-    Object.entries(recipient.routes ?? {})
-      .toSorted(([a], [b]) => a.localeCompare(b))
-      .map(([channel, values]) => [
-        key(channel, "channel"),
-        values.map(({ adapter, threadId }) => ({
-          adapter: key(adapter, "adapter"),
-          threadId: key(threadId, "thread ID"),
-        })),
-      ])
-  );
-
-  return {
-    recipient: {
-      id: key(recipient.id, "recipient"),
-      locale: key(recipient.locale ?? ctx.defaultLocale, "locale"),
-      routes,
-    },
-    kind,
-  };
-};
-
-const destinations = (ctx: Context, event: NotificationEvent) => {
-  const users = indexById(event.users ?? [], "user");
-  const shared = indexById(event.shared ?? [], "shared target");
-
-  return [
-    ...[...users.values()].map((user) => normalize(user, "user", ctx)),
-    ...[...shared.values()].map((target) => normalize(target, "shared", ctx)),
-  ];
-};
 
 const getBatch = async (
   request: Request,
@@ -89,6 +49,7 @@ const getBatch = async (
   const series = grouping
     ? await digest([
         grouping.id,
+        ...(request.scope === "default" ? [] : [request.scope]),
         key(grouping.key(template), "group key"),
         template.target,
         template.locale,
@@ -172,7 +133,7 @@ const selectRoutes = (
 
 const prepareItem = async (
   request: Request,
-  { kind, recipient }: Destination
+  { kind, recipient, enabled: selection }: Destination
 ) => {
   const { type, ctx, eventId, now, snapshot } = request;
   const { tenant } = ctx;
@@ -189,15 +150,23 @@ const prepareItem = async (
   };
 
   const prefs =
-    kind === "user" ? await preferencesFor(ctx, recipient.id, type) : undefined;
+    kind === "user" && !selection
+      ? await preferencesFor(ctx, recipient.id, type)
+      : undefined;
 
-  const inbox = prefs?.inbox?.enabled ? type.inbox : undefined;
+  const showInbox = selection
+    ? selection.includes("inbox")
+    : prefs?.inbox?.enabled;
 
-  const enabled = prefs
-    ? prefs.channels
-        .filter((channel) => channel.enabled)
-        .map((channel) => channel.id)
-    : Object.keys(type.channels ?? {});
+  const inbox = showInbox ? type.inbox : undefined;
+
+  const enabled =
+    selection ??
+    (prefs
+      ? prefs.channels
+          .filter((channel) => channel.enabled)
+          .map((channel) => channel.id)
+      : Object.keys(type.channels ?? {}));
 
   const routes = selectRoutes(type, recipient, new Set(enabled));
 
@@ -227,6 +196,18 @@ const prepareItem = async (
       now
     ),
   ];
+
+  if (kind === "user" && request.subscription) {
+    statements.push(
+      sql(
+        "INSERT INTO nt_item_subscriptions (tenant,item_id,context_id,subscription_id) VALUES (?,?,?,?)",
+        tenant,
+        id,
+        request.scope,
+        request.subscription
+      )
+    );
+  }
 
   const deliveries = await Promise.all(
     routes.map(async ({ channel, route }) => {
@@ -284,13 +265,49 @@ const replay = async (ctx: Context, eventId: string) => {
   };
 };
 
-export const enqueue = async (ctx: Context, event: NotificationEvent) => {
+export const enqueue = async (
+  ctx: Context,
+  event: NotificationEvent,
+  via?: string
+) => {
   const { tenant } = ctx;
   const eventId = key(event.eventId, "event ID");
   const type = lookup(ctx.types, event.type, "notification type");
   const snapshot = type.snapshot(event.data);
-  const recipients = destinations(ctx, event);
-  const fingerprint = await digest([type.id, snapshot, recipients]);
+  const topic = ctx.catalog.byType.get(type.id);
+
+  if (via !== undefined && !topic) {
+    throw new TypeError("Register a subscription for this notification type");
+  }
+
+  if (
+    via !== undefined &&
+    Object.hasOwn(event, "users") &&
+    !Array.isArray(event.users)
+  ) {
+    throw new TypeError(
+      "Pass an explicit users array or omit it to use stored membership"
+    );
+  }
+
+  const scope = via ?? "default";
+  const directory = via !== undefined && event.users === undefined;
+
+  const direct: Destination[] = normalizeUsers(ctx, event.users ?? []).map(
+    (recipient) => ({ recipient, kind: "user" })
+  );
+
+  const shared: Destination[] = normalizeUsers(ctx, event.shared ?? []).map(
+    (recipient) => ({ recipient, kind: "shared" })
+  );
+
+  const identity: unknown[] = [type.id, snapshot, [...direct, ...shared]];
+
+  if (directory || scope !== "default") {
+    identity.push(scope, directory);
+  }
+
+  const fingerprint = await digest(identity);
 
   return change<Receipt>(ctx, async (statements) => {
     const [existing] = await ctx.db.query<{ fingerprint: string }>(
@@ -307,7 +324,34 @@ export const enqueue = async (ctx: Context, event: NotificationEvent) => {
     }
 
     const now = ctx.now();
-    const request = { ctx, eventId, type, snapshot, now };
+
+    const request = {
+      ctx,
+      eventId,
+      type,
+      snapshot,
+      now,
+      scope,
+      subscription: topic?.id,
+    };
+
+    let people = direct;
+
+    if (topic) {
+      const candidates = directory
+        ? { type: type.id }
+        : { type: type.id, users: direct.map((entry) => entry.recipient) };
+
+      const selected = await subscribers(ctx, scope, candidates);
+
+      people = selected.map((recipient) => ({
+        recipient,
+        kind: "user",
+        enabled: recipient.channels,
+      }));
+    }
+
+    const recipients = [...people, ...shared];
     statements.push(
       sql(
         "INSERT INTO nt_events (tenant, event_id, type_id, fingerprint, payload, created_at) VALUES (?, ?, ?, ?, ?, ?)",

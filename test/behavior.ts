@@ -4,6 +4,7 @@ import { createChatState } from "../src/chat-state.js";
 import { migrate } from "../src/migrations.js";
 import type { Database } from "../src/storage.js";
 import { garden, minute, note, target, user } from "./garden.js";
+import { subscriptionTests } from "./subscriptions.js";
 
 const required = <T>(value: T | undefined) => {
   if (!value) {
@@ -15,6 +16,7 @@ const required = <T>(value: T | undefined) => {
 
 export const behavior = (name: string, connect: () => Database) => {
   describe(name, () => {
+    subscriptionTests(connect);
     it("collects multiple types and waits for every item's full grace period", async () => {
       const { api, clock, record } = await garden(connect());
       await api.notify(note("one"));

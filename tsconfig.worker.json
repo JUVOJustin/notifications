@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.test.json",
+  "compilerOptions": { "types": ["node", "@cloudflare/workers-types"] },
+  "include": [
+    "test/**/*.worker.test.ts",
+    "test/cloudflare.d.ts",
+    "vitest.worker.config.ts"
+  ],
+  "exclude": []
+}

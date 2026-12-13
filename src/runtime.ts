@@ -1,3 +1,4 @@
+import { compileCatalog } from "./catalog.js";
 import type { ChatPort, Options } from "./contracts.js";
 import { registry } from "./definitions.js";
 import type { Database, Statement, SqlValue } from "./storage.js";
@@ -6,10 +7,13 @@ import { integer, key, sql } from "./values.js";
 export const configure = (chat: ChatPort, options: Options) => {
   const { db, types, groups = [], now = Date.now } = options;
 
+  const declared = registry(types, groups);
+
   return {
     chat,
     db,
-    ...registry(types, groups),
+    ...declared,
+    catalog: compileCatalog(declared.types, options.catalog),
     now: () => integer(now(), "clock"),
     defaultLocale: key(options.defaultLocale ?? "en", "default locale"),
     maxAttempts: integer(options.maxAttempts ?? 3, "maximum attempts", 1, 20),

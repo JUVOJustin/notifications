@@ -2,8 +2,18 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node", "@cloudflare/workers-types"],
+    "types": ["node"],
     "allowImportingTsExtensions": true
   },
-  "include": ["test/**/*.ts", "*.ts"]
+  "include": [
+    "test/**/*.ts",
+    "*.ts",
+    "browser-test/**/*.ts",
+    "examples/**/*.ts"
+  ],
+  "exclude": [
+    "test/**/*.worker.test.ts",
+    "test/cloudflare.d.ts",
+    "vitest.worker.config.ts"
+  ]
 }
