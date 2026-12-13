@@ -1,7 +1,7 @@
 {
   "name": "@juvojustin/notifications",
-  "version": "0.1.0",
-  "description": "Personal inboxes, digests and durable outbound delivery through Chat SDK for Node.js and Cloudflare Workers.",
+  "version": "0.2.0",
+  "description": "Durable Chat SDK notifications with personal inboxes, subscriptions, digests and profile Web Components.",
   "keywords": [
     "chat-sdk",
     "cloudflare-d1",
@@ -9,7 +9,9 @@
     "inbox",
     "notifications",
     "postgres",
-    "sqlite"
+    "sqlite",
+    "subscriptions",
+    "web-components"
   ],
   "homepage": "https://github.com/JUVOJustin/notifications#readme",
   "bugs": {
@@ -55,6 +57,10 @@
     "./testing": {
       "types": "./dist/testing.d.ts",
       "import": "./dist/testing.js"
+    },
+    "./elements": {
+      "types": "./dist/elements.d.ts",
+      "import": "./dist/elements.js"
     }
   },
   "publishConfig": {
@@ -64,7 +70,7 @@
   "scripts": {
     "prepare": "lefthook install",
     "build": "tsc -p tsconfig.json",
-    "check": "node scripts/embed-migrations.mjs --check && pnpm exec ultracite check && pnpm run build && tsc -p tsconfig.test.json",
+    "check": "node scripts/embed-migrations.mjs --check && pnpm exec ultracite check && pnpm run build && tsc -p tsconfig.test.json && tsc -p tsconfig.worker.json",
     "fix": "ultracite fix",
     "test": "timeout -k 5s 90s vitest run",
     "test:worker": "timeout -k 5s 90s vitest run --config vitest.worker.config.ts",
@@ -72,9 +78,12 @@
     "test:changed": "timeout -k 5s 90s vitest run --passWithNoTests --changed",
     "pack:check": "node scripts/pack-check.mjs",
     "prepack": "pnpm run build",
-    "verify": "pnpm run check && pnpm run test && pnpm run test:worker && pnpm run pack:check && node examples/garden.mjs",
+    "verify": "pnpm run check && pnpm run test && pnpm run test:worker && pnpm run test:browser && pnpm run pack:check && node examples/garden.mjs",
     "preinstall": "npx only-allow pnpm",
-    "demo": "pnpm run build && node examples/garden.mjs"
+    "demo": "pnpm run build && node examples/garden.mjs",
+    "test:browser": "pnpm run demo:profile && timeout -k 5s 90s playwright test --project=chromium",
+    "test:browser:all": "pnpm run demo:profile && timeout -k 5s 160s playwright test",
+    "demo:profile": "pnpm run build && node scripts/build-profile.mjs"
   },
   "dependencies": {
     "chat": "^4.48.0"
@@ -84,6 +93,7 @@
     "@cloudflare/vitest-plugin": "1.10.3",
     "@cloudflare/workers-types": "5.20261210.1",
     "@interfere/landmines": "0.1.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "24.19.5",
     "@types/pg": "^8.15.6",
     "esbuild": "0.28.2",

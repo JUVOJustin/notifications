@@ -1,5 +1,6 @@
 import type { Adapter, AdapterPostableMessage, PostableObject } from "chat";
 
+import type { SubscriptionCatalog } from "./catalog.js";
 import type { Database } from "./storage.js";
 
 export type Post = AdapterPostableMessage | PostableObject;
@@ -162,6 +163,7 @@ export interface Options {
   db: Database;
   types: readonly NotificationType[];
   groups?: readonly DeliveryGroup[];
+  catalog?: SubscriptionCatalog;
   defaultLocale?: string;
   now?: () => number;
   /** Only report "transient" if the service definitively rejected the request. */

@@ -65,6 +65,7 @@ for (const value of Object.values(packed.exports)) {
 
 for (const dialect of ["sqlite", "d1", "postgres"]) {
   assert.ok(files.has(`package/migrations/${dialect}/0001_core.sql`));
+  assert.ok(files.has(`package/migrations/${dialect}/0002_subscriptions.sql`));
 }
 
 await run(

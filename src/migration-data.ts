@@ -28,6 +28,18 @@ const bundle1 = [
       "CREATE INDEX IF NOT EXISTS nt_chat_items_expiry ON nt_chat_items (namespace, expires_at)",
     ],
   },
+  {
+    version: 2,
+    name: "0002_subscriptions.sql",
+    checksum:
+      "cc18379149e1f28afe63b6eb6d7f06522b9036687ed8d7e59e1d2014470b9c94",
+    statements: [
+      "CREATE TABLE IF NOT EXISTS nt_members (\n  tenant TEXT NOT NULL,\n  context_id TEXT NOT NULL,\n  subscription_id TEXT NOT NULL,\n  owner_id TEXT NOT NULL,\n  locale TEXT NOT NULL,\n  routes TEXT NOT NULL,\n  PRIMARY KEY (tenant, context_id, subscription_id, owner_id)\n)",
+      "CREATE TABLE IF NOT EXISTS nt_choices (\n  tenant TEXT NOT NULL,\n  context_id TEXT NOT NULL,\n  owner_id TEXT NOT NULL,\n  subscription_id TEXT NOT NULL,\n  channel TEXT NOT NULL,\n  enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),\n  PRIMARY KEY (tenant, context_id, owner_id, subscription_id, channel)\n)",
+      "CREATE TABLE IF NOT EXISTS nt_item_subscriptions (\n  tenant TEXT NOT NULL,\n  item_id TEXT NOT NULL,\n  context_id TEXT NOT NULL,\n  subscription_id TEXT NOT NULL,\n  PRIMARY KEY (tenant, item_id),\n  FOREIGN KEY (tenant, item_id) REFERENCES nt_items (tenant, id)\n)",
+      "CREATE INDEX IF NOT EXISTS nt_items_by_subscription ON nt_item_subscriptions (tenant, context_id, subscription_id, item_id)",
+    ],
+  },
 ];
 
 export const migrationData = {

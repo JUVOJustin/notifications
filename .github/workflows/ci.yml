@@ -32,6 +32,8 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Install workspace
         run: pnpm install --frozen-lockfile
+      - name: Install Chromium, Firefox and WebKit
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
       - name: Build and check types and lint
         run: pnpm run check
       - name: Test Node
@@ -42,5 +44,7 @@ jobs:
         run: bash scripts/test-postgres.sh
       - name: Test Workers
         run: pnpm run test:worker
+      - name: Exercise profile controls
+        run: pnpm run test:browser:all
       - name: Verify package contents and dry-run publishing
         run: pnpm run pack:check
