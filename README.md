@@ -1,2 +1,121 @@
-# notifications
-Personal inboxes, digests and durable outbound delivery through Chat SDK for Node.js and Cloudflare Workers.
+# Notifications
+
+Add a personal inbox and scheduled outbound delivery to an existing application. One event can target people and shared Chat SDK destinations independently. Use a single application database for the queue, inbox, preferences and, if needed, Chat SDK state.
+
+```sh
+pnpm add @juvojustin/notifications
+```
+
+The ESM package includes TypeScript declarations, [Chat SDK](https://chat-sdk.dev/), versioned SQL migrations and an in-memory recording adapter. The application supplies authentication, authorization, recipients, templates, translations, Chat SDK adapters and a scheduler. There is no background process or HTTP server to run.
+
+## Try it locally
+
+This example uses Node.js 24 and an in-memory SQLite database. All targets are fictional. The recording adapter makes no network requests.
+
+```js
+import { DatabaseSync } from "node:sqlite";
+
+import {
+  createNotifications,
+  defineNotification,
+} from "@juvojustin/notifications";
+import { migrate } from "@juvojustin/notifications/migrations";
+import { sqlite } from "@juvojustin/notifications/sqlite";
+import { recordingAdapter } from "@juvojustin/notifications/testing";
+
+const connection = new DatabaseSync(":memory:");
+const db = sqlite(connection);
+await migrate(db);
+
+const sprout = defineNotification({
+  id: "sprout",
+  parse(value) {
+    if (typeof value !== "string") throw new TypeError("Expected a plant name");
+    return value;
+  },
+  inbox: {
+    render: ({ data }) => ({ title: data, url: "/garden" }),
+  },
+  channels: {
+    mail: {
+      delayMs: 300_000,
+      render: ({ data, locale }) =>
+        locale === "de"
+          ? `Neu im Garten: ${data}`
+          : `New in the garden: ${data}`,
+    },
+  },
+});
+
+const record = recordingAdapter();
+const notifications = await createNotifications({
+  db,
+  types: [sprout],
+  chat: { userName: "Garden", adapters: { record } },
+});
+
+const garden = notifications.forTenant("garden");
+const receipt = await garden.notify({
+  type: "sprout",
+  eventId: "sprout-1",
+  data: "Basil",
+  users: [
+    {
+      id: "fern",
+      locale: "de",
+      routes: { mail: [{ adapter: "record", threadId: "record:fern" }] },
+    },
+  ],
+});
+
+const inbox = garden.inbox("fern");
+const { items } = await inbox.list();
+await inbox.markRead(items.map((item) => item.id));
+await garden.dispatchDue();
+await notifications.close();
+connection.close();
+```
+
+A user who reads the item within five minutes skips the pending mail. Call `markRead` only for items the application considers read. `receipt.items` also contains the IDs of personal items with no visible inbox entry, so a separate inbox can send the same signal. In production, keep the database durable and run `dispatchDue` periodically for each tenant. [Try the complete offline example](examples/garden.mjs).
+
+## Use your own Chat instance
+
+```ts
+import { withNotifications } from "@juvojustin/notifications";
+
+const notifications = withNotifications(initializedChat, {
+  db,
+  types: [sprout],
+});
+```
+
+The wrapper borrows an initialized Chat instance. The caller retains its lifecycle, state, handlers and webhook setup. Every external route goes through the registered adapter's `postMessage` or `postObject`. The wrapper does not load chat history, create chat sessions or subscribe threads for ordinary outbound deliveries.
+
+`createNotifications` initializes a new Chat instance with the supplied `chat` options. It uses `chat.state` if present. Otherwise it creates a [SQL state adapter](docs/storage.md) in the same database. Call `close()` on the owned instance at shutdown. The host retains its database connection.
+
+## Choose a database
+
+| Environment | Import | Host provides |
+| --- | --- | --- |
+| Node.js 22.18+ and 24 | `@juvojustin/notifications/sqlite` | A `node:sqlite` DatabaseSync |
+| Node.js, Vercel Node Functions, compatible Workers | `@juvojustin/notifications/postgres` | A pg-compatible pool |
+| Cloudflare Workers with `nodejs_compat` | `@juvojustin/notifications/d1` | A D1 binding |
+
+Only the SQLite subpath imports `node:sqlite` types. Chat SDK requires Node APIs. Use the Node runtime for Vercel Functions. The Worker test suite runs against local D1 in workerd with Node compatibility. Read [storage and deployment](docs/storage.md) before the first deployment.
+
+## Integrate
+
+- [Delivery rules](docs/delivery.md) cover grouping across types, shared targets, read suppression, retries, status, feedback and Web Push.
+- Call `getPreference(userId, type)` or `setPreference(userId, { type, channel, enabled })` on a scoped instance. Omit `channel` to toggle the type. A required inbox stays enabled.
+- `inbox(userId)` exposes `list({ before, limit, unreadOnly, groupKey })`, `groups(limit)`, `unreadCount()`, `markRead(ids)` and `resolve(ids)`. Feed a returned `next` cursor into `before`.
+- `deliveries({ kind: "user", id }, { eventId, status, limit })` exposes individual results. Shared targets use `kind: "shared"`. The two audiences never share personal read state.
+
+## Development
+
+Use Node.js 24, the pnpm version pinned in `package.json` and GNU `timeout`. Run `pnpm install --frozen-lockfile` and `pnpm run verify`. Verification runs lint, formatting, strict TypeScript, SQLite and local workerd tests, and an archive inspection with a dry run. Test suites and individual pack commands have 60–90 second bounds. CI also runs PostgreSQL in a temporary cluster on a private Unix socket. Run `bash scripts/test-postgres.sh` with local PostgreSQL binaries and `pg_config` or point `POSTGRES_BIN` at their directory. Use `pnpm run demo` for the offline example.
+
+## Releases
+
+A maintainer updates the version, checks the lockfile and verifies a clean checkout before publishing the reviewed archive in `artifacts/` to npm with public access. The pack hook removes development scripts and tools. Each public version gets a matching GitHub Release tagged `vX.Y.Z` at its reviewed commit. CI never publishes.
+
+[MIT](LICENSE)
