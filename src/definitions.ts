@@ -14,6 +14,7 @@ const bindChannel = <T>(channel: ChannelDefinition<T>) => {
   return {
     enabledByDefault: channel.enabledByDefault,
     delayMs: channel.delayMs,
+    digest: channel.digest,
     unlessRead: channel.unlessRead,
     group: group && { id: group.id, key: (ctx) => group.key(decode(ctx)) },
     render: (ctx) => render({ ...ctx, ...decode<T>(ctx) }),

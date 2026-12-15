@@ -6,6 +6,7 @@ import { migrationData } from "../src/migration-data.js";
 import { checkMigrations, migrate } from "../src/migrations.js";
 import { sqlite } from "../src/sqlite.js";
 import type { Database } from "../src/storage.js";
+import { upgradeToDigests } from "./digest-upgrade.js";
 import { garden } from "./garden.js";
 
 describe("SQLite", () => {
@@ -19,6 +20,14 @@ describe("SQLite", () => {
 
   afterEach(() => {
     connection.close();
+  });
+
+  it("preserves v0.2 deliveries, members and choices while adding digests", async () => {
+    await upgradeToDigests(db);
+    await expect(checkMigrations(db)).resolves.toMatchObject({
+      current: 3,
+      pending: [],
+    });
   });
 
   it("reports all pending versions without writing and handles a racing installer", async () => {

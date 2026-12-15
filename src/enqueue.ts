@@ -8,6 +8,7 @@ import type {
   Template,
 } from "./contracts.js";
 import { channelOf } from "./definitions.js";
+import { digestEnd, digestSelections } from "./digests.js";
 import { normalizeUsers } from "./members.js";
 import { preferencesFor } from "./preferences.js";
 import { change } from "./runtime.js";
@@ -21,6 +22,7 @@ interface Request {
   snapshot: string;
   scope: string;
   subscription?: string;
+  selections: ReadonlyMap<string, ReadonlyMap<string, number>>;
   eventId: string;
   now: number;
 }
@@ -31,6 +33,62 @@ interface Destination {
   enabled?: string[];
 }
 
+const batchPlan = async (
+  request: Request,
+  template: Template<string>,
+  channel: string,
+  route: Route
+) => {
+  const { ctx, type, now } = request;
+  const definition = channelOf(type, channel);
+
+  const personal =
+    template.target.kind === "user"
+      ? request.selections.get(template.target.id)
+      : undefined;
+
+  const minutes =
+    definition.digest === false
+      ? 0
+      : (personal?.get(channel) ??
+        ctx.digests.get(channel)?.intervalMinutes ??
+        0);
+
+  const grouping = minutes ? undefined : definition.group;
+  const group = grouping && lookup(ctx.groups, grouping.id, "delivery group");
+  const earliest = integer(now + (definition.delayMs ?? 0), "delivery time");
+
+  const closesAt = minutes
+    ? digestEnd(now, earliest, minutes)
+    : integer(now + (group?.windowMs ?? 0), "window end");
+
+  let series: string | undefined;
+
+  if (minutes) {
+    // A scheduled series spans all topics within this exact audience, route and context.
+    series = await digest({
+      scope: request.scope,
+      target: template.target,
+      locale: template.locale,
+      channel,
+      route,
+      minutes,
+    });
+  } else if (grouping) {
+    series = await digest([
+      grouping.id,
+      ...(request.scope === "default" ? [] : [request.scope]),
+      key(grouping.key(template), "group key"),
+      template.target,
+      template.locale,
+      channel,
+      route,
+    ]);
+  }
+
+  return { group, series, minutes, closesAt, earliest };
+};
+
 const getBatch = async (
   request: Request,
   template: Template<string>,
@@ -38,32 +96,29 @@ const getBatch = async (
   route: Route,
   statements: Changes
 ) => {
-  const { ctx, type, now } = request;
+  const { ctx, now } = request;
   const { tenant } = ctx;
-  const definition = channelOf(type, channel);
-  const grouping = definition.group;
-  const group = grouping && lookup(ctx.groups, grouping.id, "delivery group");
-  const id = crypto.randomUUID();
-  const earliest = integer(now + (definition.delayMs ?? 0), "delivery time");
 
-  const series = grouping
-    ? await digest([
-        grouping.id,
-        ...(request.scope === "default" ? [] : [request.scope]),
-        key(grouping.key(template), "group key"),
-        template.target,
-        template.locale,
-        channel,
-        route,
-      ])
-    : id;
+  const { group, series, minutes, closesAt, earliest } = await batchPlan(
+    request,
+    template,
+    channel,
+    route
+  );
 
-  if (group) {
+  if (series) {
+    // A delay can put a later event in an earlier slot than its predecessor.
+    const window = minutes ? "closes_at = ?" : "closes_at > ?";
+
     const [existing] = await ctx.db.query<{ id: string }>(
       `SELECT id FROM nt_batches WHERE tenant = ? AND series = ? AND status = 'pending'
-       AND attempts = 0 AND closes_at > ? ORDER BY closes_at LIMIT 1`,
-      [tenant, series, now]
+       AND attempts = 0 AND ${window} ORDER BY closes_at LIMIT 1`,
+      [tenant, series, minutes ? closesAt : now]
     );
+
+    if (existing && minutes) {
+      return existing.id;
+    }
 
     if (existing) {
       statements.push(
@@ -82,18 +137,19 @@ const getBatch = async (
     }
   }
 
-  const closesAt = integer(now + (group?.windowMs ?? 0), "window end");
+  const id = crypto.randomUUID();
   statements.push(
     sql(
-      `INSERT INTO nt_batches (tenant, id, series, group_id, closes_at, due_at, interval_ms, status, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+      `INSERT INTO nt_batches (tenant, id, series, group_id, closes_at, due_at, interval_ms, digest_minutes, status, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
       tenant,
       id,
-      series,
+      series ?? id,
       group?.id ?? null,
       closesAt,
       Math.max(earliest, closesAt),
       group?.minIntervalMs ?? 0,
+      minutes || null,
       now
     )
   );
@@ -325,16 +381,6 @@ export const enqueue = async (
 
     const now = ctx.now();
 
-    const request = {
-      ctx,
-      eventId,
-      type,
-      snapshot,
-      now,
-      scope,
-      subscription: topic?.id,
-    };
-
     let people = direct;
 
     if (topic) {
@@ -352,6 +398,22 @@ export const enqueue = async (
     }
 
     const recipients = [...people, ...shared];
+
+    const request = {
+      ctx,
+      eventId,
+      type,
+      snapshot,
+      now,
+      scope,
+      subscription: topic?.id,
+      selections: await digestSelections(
+        ctx,
+        scope,
+        people.map(({ recipient }) => recipient.id)
+      ),
+    };
+
     statements.push(
       sql(
         "INSERT INTO nt_events (tenant, event_id, type_id, fingerprint, payload, created_at) VALUES (?, ?, ?, ?, ?, ?)",

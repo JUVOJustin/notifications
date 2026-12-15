@@ -58,6 +58,53 @@ export const preferenceStyle = (channels: number) => `
 .problem { display:block; font-size:.875rem; margin-block-start:.25rem; }
 [role="status"].failed, .problem { color: var(--_danger); font-weight: 600; }
 [role="status"].saved { color: var(--_accent); }
+.digests {
+  margin: 0;
+  padding: .25rem .875rem 1rem;
+  min-inline-size: 0;
+  border: 0;
+  border-block-end: 1px solid var(--_rule);
+}
+.digests legend {
+  padding: .625rem 0 0;
+  font-weight: 600;
+}
+.digest-body, .digest-fields, .digest-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+}
+.digest-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.digest-field { align-content: start; gap: .375rem; }
+.digest-field label {
+  justify-content: start;
+  min-block-size: 0;
+  font-weight: 500;
+}
+.digest-field select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  border: 1px solid var(--_off);
+  border-radius: .375rem;
+  padding-inline: .625rem;
+  font: inherit;
+  color: inherit;
+  background-color: var(--_surface);
+}
+.digest-field select:enabled { cursor: pointer; }
+.digest-field select[aria-disabled] { cursor: progress; }
+.digest-field select:disabled { color: var(--_muted); background-color: var(--_group); }
+.digest-body .description { margin: 0; }
+@container (min-width: 40rem) {
+  .digest-body { grid-template-columns: minmax(0, 1fr) minmax(20rem, 1fr); gap: 1rem; }
+  .digest-field { grid-template-columns: minmax(0, 1fr) min(74%, 15rem); gap: .75rem; }
+  .digest-field label { justify-content: end; text-align: end; }
+  .digest-field .problem { grid-column: 1 / -1; margin: 0; }
+  .digest-fields { grid-template-columns: minmax(0, 1fr); }
+}
 table, tbody { display: block; }
 table { width: 100%; border-spacing: 0; border-block-end: 1px solid var(--_rule); }
 th, td { padding: 0; vertical-align: middle; }
@@ -151,7 +198,7 @@ input[type=checkbox] {
   block-size: 1.25rem;
   cursor: inherit;
 }
-button:focus-visible, input:focus-visible, .master input:focus-visible + .track {
+button:focus-visible, input:focus-visible, select:focus-visible, .master input:focus-visible + .track {
   outline: 3px solid var(--notification-focus, var(--_accent));
   outline-offset: 3px;
 }

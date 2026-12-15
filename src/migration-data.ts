@@ -40,6 +40,16 @@ const bundle1 = [
       "CREATE INDEX IF NOT EXISTS nt_items_by_subscription ON nt_item_subscriptions (tenant, context_id, subscription_id, item_id)",
     ],
   },
+  {
+    version: 3,
+    name: "0003_digests.sql",
+    checksum:
+      "e3eb30b11676e4d61eeeacef5a08f30f311a6a65deb50b806aa4e5d1ff2f502a",
+    statements: [
+      "ALTER TABLE nt_batches ADD COLUMN digest_minutes INTEGER CHECK (digest_minutes > 0)",
+      "CREATE TABLE nt_digest_choices (\n  tenant TEXT NOT NULL,\n  context_id TEXT NOT NULL,\n  owner_id TEXT NOT NULL,\n  channel TEXT NOT NULL,\n  interval_minutes INTEGER NOT NULL CHECK (interval_minutes >= 0),\n  PRIMARY KEY (tenant, context_id, owner_id, channel)\n)",
+    ],
+  },
 ];
 
 export const migrationData = {

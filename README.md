@@ -2,13 +2,32 @@
 
 Add a personal inbox and scheduled outbound delivery to an existing application. One event can target people and shared Chat SDK destinations independently. Use a single application database for the queue, inbox, preferences and, if needed, Chat SDK state.
 
+Install the package from [GitHub releases](https://github.com/JUVOJustin/notifications/releases) or download the archive and run `pnpm add ./juvojustin-notifications-0.3.0.tgz`.
+
 ```sh
-pnpm add @juvojustin/notifications
+pnpm add https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/juvojustin-notifications-0.3.0.tgz
 ```
 
-You can also download the installable archive from the [GitHub releases](https://github.com/JUVOJustin/notifications/releases) and run `pnpm add ./juvojustin-notifications-0.2.0.tgz`.
-
 The ESM package includes TypeScript declarations, [Chat SDK](https://chat-sdk.dev/), versioned SQL migrations and an in-memory recording adapter. The application supplies authentication, authorization, eligible people, templates, translations, Chat SDK adapters and a scheduler. There is no background process or HTTP server to run.
+
+## Scheduled summaries
+
+Collect messages across topics for each recipient. For example, send one email at each quarter hour or on the hour while keeping the inbox immediate. Pass `digests` to `createNotifications` or `withNotifications`. This example combines text-only mail templates.
+
+```ts
+import type { DigestDefinition } from "@juvojustin/notifications";
+
+const digests = [
+  {
+    channel: "mail",
+    intervalMinutes: 15,
+    choices: [0, 15, 60],
+    render: ({ entries }) => entries.map(({ post }) => post).join("\n"),
+  },
+] satisfies DigestDefinition[];
+```
+
+Omit `choices` for a fixed schedule. Zero restores usual delivery for new events. The application runs `dispatchDue()` periodically. Empty summaries are skipped. [See how delays, read signals and personal schedules interact](docs/digests.md), or run `pnpm run demo:digests` in a checkout.
 
 ## Subscriptions and user profiles
 
@@ -21,7 +40,7 @@ const subscribers = await profile.subscribers({ type: "sprout" });
 await profile.notify({ eventId: "mint-7", type: "sprout", data: "Mint" });
 ```
 
-Read [catalog setup, membership and upgrades](docs/subscriptions.md) before enabling subscriptions. The browser-only [profile controls](docs/elements.md) ship under `@juvojustin/notifications/elements`. Choose a responsive matrix, a stacked list, a compact disclosure list or an individual topic. The components use native HTML controls, support German and English interface strings, and work with an application-supplied save function. [Download the interactive offline demo](https://github.com/JUVOJustin/notifications/releases/download/v0.2.0/profile.html).
+Read [catalog setup, membership and upgrades](docs/subscriptions.md) before enabling subscriptions. The browser-only [profile controls](docs/elements.md) ship under `@juvojustin/notifications/elements`. Choose a responsive matrix, a stacked list, a compact disclosure list or an individual topic. The components use native HTML controls, support German and English interface strings, and work with an application-supplied save function. [Download the interactive offline demo](https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/profile.html).
 
 ## Try it locally
 

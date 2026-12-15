@@ -1,8 +1,10 @@
 import { decide, describeTopic, translate, typeChannels } from "./catalog.js";
 import type { StoredChoice, Topic } from "./catalog.js";
 import type { NotificationType, Recipient, Routes } from "./contracts.js";
+import { digestChoice, digestSelections } from "./digests.js";
 import type {
   ChannelInfo,
+  DigestChange,
   PreferenceChange,
   PreferenceMatrix,
 } from "./matrix.js";
@@ -73,10 +75,20 @@ const matrix = async (
   const choices = await choicesFor(ctx, scope, [key(user, "user")]);
   const rows = choices.get(user) ?? [];
   const { labels, topics } = ctx.catalog;
+  const selections = await digestSelections(ctx, scope, [user]);
+  const personal = selections.get(user);
 
   return {
     channels: [...labels.values()].map(({ id, label, description }) => {
       const channel: ChannelInfo = { id, label: translate(label, locale) };
+      const policy = ctx.digests.get(id);
+
+      if (policy?.choices) {
+        channel.digest = {
+          intervalMinutes: personal?.get(id) ?? policy.intervalMinutes,
+          choices: [...policy.choices],
+        };
+      }
 
       if (description) {
         channel.description = translate(description, locale);
@@ -112,18 +124,32 @@ const validateChange = (ctx: Context, input: PreferenceChange) => {
   return { subscription: topic.id, channel, enabled: input.enabled };
 };
 
+type ProfileChange = PreferenceChange | DigestChange;
+
 export const saveChoices = async (
   ctx: Context,
   scope: string,
   user: string,
-  changes: readonly PreferenceChange[]
+  changes: readonly ProfileChange[]
 ) => {
   key(user, "user");
-  const edits = changes.map((input) => validateChange(ctx, input));
+
+  const edits = changes.map((input) =>
+    "intervalMinutes" in input
+      ? digestChoice(ctx, scope, user, input)
+      : validateChange(ctx, input)
+  );
+
   await change(ctx, (statements) => {
     let cancelled = false;
 
-    for (const { subscription, channel, enabled } of edits) {
+    for (const edit of edits) {
+      if ("sql" in edit) {
+        statements.push(edit);
+        continue;
+      }
+
+      const { subscription, channel, enabled } = edit;
       statements.push(
         sql(
           `INSERT INTO nt_choices (tenant,context_id,owner_id,subscription_id,channel,enabled) VALUES (?,?,?,?,?,?)
@@ -278,7 +304,7 @@ export const subscriptionApi = (ctx: Context, scope: string) => {
     matrix: (user: string, locale?: string) => matrix(ctx, scope, user, locale),
     update: async (
       user: string,
-      patch: PreferenceChange | PreferenceChange[],
+      patch: ProfileChange | ProfileChange[],
       locale?: string
     ) => {
       await saveChoices(

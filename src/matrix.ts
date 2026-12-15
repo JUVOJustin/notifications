@@ -1,7 +1,19 @@
+export interface DigestChange {
+  channel: string;
+  /** Zero restores the channel's normal rules for new events. */
+  intervalMinutes: number;
+}
+
+export interface DigestSetting {
+  intervalMinutes: number;
+  choices: readonly number[];
+}
+
 export interface ChannelInfo {
   id: string;
   label: string;
   description?: string;
+  digest?: DigestSetting;
 }
 
 export interface SubscriptionRow {

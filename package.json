@@ -1,6 +1,6 @@
 {
   "name": "@juvojustin/notifications",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Durable Chat SDK notifications with personal inboxes, subscriptions, digests and profile Web Components.",
   "keywords": [
     "chat-sdk",
@@ -78,9 +78,10 @@
     "test:changed": "timeout -k 5s 90s vitest run --passWithNoTests --changed",
     "pack:check": "node scripts/pack-check.mjs",
     "prepack": "pnpm run build",
-    "verify": "pnpm run check && pnpm run test && pnpm run test:worker && pnpm run test:browser && pnpm run pack:check && node examples/garden.mjs",
+    "verify": "pnpm run check && pnpm run test && pnpm run test:worker && pnpm run test:browser && pnpm run pack:check && node examples/garden.mjs && node examples/digests.mjs",
     "preinstall": "npx only-allow pnpm",
     "demo": "pnpm run build && node examples/garden.mjs",
+    "demo:digests": "pnpm run build && node examples/digests.mjs",
     "test:browser": "pnpm run demo:profile && timeout -k 5s 90s playwright test --project=chromium",
     "test:browser:all": "pnpm run demo:profile && timeout -k 5s 160s playwright test",
     "demo:profile": "pnpm run build && node scripts/build-profile.mjs"

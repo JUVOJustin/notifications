@@ -9,6 +9,7 @@ import type {
   Route,
 } from "./contracts.js";
 import { channelOf } from "./definitions.js";
+import { digestWindow } from "./digests.js";
 import { change } from "./runtime.js";
 import type { Changes, Context } from "./runtime.js";
 import { integer, key, lookup, sql } from "./values.js";
@@ -16,6 +17,8 @@ import { integer, key, lookup, sql } from "./values.js";
 interface Batch {
   id: string;
   group_id: string | null;
+  digest_minutes: number | null;
+  closes_at: number | string;
   attempts: number;
 }
 
@@ -51,7 +54,7 @@ const nextBatch = async (ctx: Context) => {
   const now = ctx.now();
 
   const [batch] = await ctx.db.query<Batch>(
-    `SELECT b.id, b.group_id, b.attempts FROM nt_batches b
+    `SELECT b.id, b.group_id, b.attempts, b.digest_minutes, b.closes_at FROM nt_batches b
      WHERE b.tenant = ? AND b.status = 'pending' AND b.due_at <= ?
        AND NOT EXISTS (
          SELECT 1 FROM nt_batches other WHERE other.tenant = b.tenant AND other.series = b.series
@@ -128,13 +131,20 @@ const render = async (
     return null;
   }
 
-  const post = batch.group_id
-    ? await lookup(ctx.groups, batch.group_id, "delivery group").render({
-        ...common,
-        batchId: batch.id,
-        entries,
-      })
-    : entries[0]?.post;
+  const summary = { ...common, batchId: batch.id, entries };
+  let post: Post | null | undefined = entries[0]?.post;
+
+  if (batch.digest_minutes !== null) {
+    const policy = lookup(ctx.digests, channel, "digest channel");
+    post = await policy.render({
+      ...summary,
+      ...digestWindow(batch.digest_minutes, batch.closes_at),
+    });
+  } else if (batch.group_id) {
+    post = await lookup(ctx.groups, batch.group_id, "delivery group").render(
+      summary
+    );
+  }
 
   if (post === null || post === undefined) {
     return null;

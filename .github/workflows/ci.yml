@@ -38,8 +38,10 @@ jobs:
         run: pnpm run check
       - name: Test Node
         run: pnpm run test
-      - name: Run the offline example
-        run: node examples/garden.mjs
+      - name: Run the offline examples
+        run: |
+          node examples/garden.mjs
+          node examples/digests.mjs
       - name: Test PostgreSQL on a private Unix socket
         run: bash scripts/test-postgres.sh
       - name: Test Workers

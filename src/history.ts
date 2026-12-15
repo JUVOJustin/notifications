@@ -6,6 +6,7 @@ import type {
   Json,
   Observation,
 } from "./contracts.js";
+import { digestWindow } from "./digests.js";
 import { change } from "./runtime.js";
 import type { Context } from "./runtime.js";
 import type { SqlValue } from "./storage.js";
@@ -26,6 +27,8 @@ interface DeliveryRow {
   status: DeliveryStatus;
   cancelled: string | null;
   due_at: number;
+  closes_at: number | string;
+  digest_minutes: number | null;
   attempts: number;
   message_id: string | null;
   updated_at: number;
@@ -69,24 +72,32 @@ export const deliveries = async (
 
   const rows = await ctx.db.query<DeliveryRow>(
     `SELECT d.id,i.event_id,i.id AS item_id,d.channel,d.batch_id,${status} AS status,
-     d.cancelled,b.due_at,b.attempts,b.message_id,b.updated_at ${deliveryJoin}
+     d.cancelled,b.due_at,b.closes_at,b.digest_minutes,b.attempts,b.message_id,b.updated_at ${deliveryJoin}
      WHERE ${conditions.join(" AND ")} ORDER BY i.created_at DESC,d.id LIMIT ?`,
     params
   );
 
-  return rows.map<Delivery>((row) => ({
-    id: row.id,
-    itemId: row.item_id,
-    eventId: row.event_id,
-    channel: row.channel,
-    batchId: row.batch_id,
-    status: row.status,
-    cancelled: row.cancelled,
-    dueAt: Number(row.due_at),
-    attempts: row.attempts,
-    messageId: row.cancelled ? null : row.message_id,
-    updatedAt: Number(row.updated_at),
-  }));
+  return rows.map((row) => {
+    const delivery: Delivery = {
+      id: row.id,
+      itemId: row.item_id,
+      eventId: row.event_id,
+      channel: row.channel,
+      batchId: row.batch_id,
+      status: row.status,
+      cancelled: row.cancelled,
+      dueAt: Number(row.due_at),
+      attempts: row.attempts,
+      messageId: row.cancelled ? null : row.message_id,
+      updatedAt: Number(row.updated_at),
+    };
+
+    if (row.digest_minutes !== null) {
+      delivery.digest = digestWindow(row.digest_minutes, row.closes_at);
+    }
+
+    return delivery;
+  });
 };
 
 export const recordFeedback = async (

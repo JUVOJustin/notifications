@@ -30,7 +30,9 @@ export type {
   DeliveryGroup,
   DeliveryStatus,
   Digest,
+  DigestDefinition,
   DigestEntry,
+  DigestWindow,
   Feedback,
   InboxContent,
   InboxDefinition,
@@ -45,6 +47,7 @@ export type {
   Recipient,
   Route,
   Routes,
+  ScheduledDigest,
   Template,
 } from "./contracts.js";
 
@@ -68,6 +71,8 @@ export type {
   PreferenceMatrix,
   PreferenceChange,
   ChannelInfo,
+  DigestChange,
+  DigestSetting,
   SubscriptionRow,
 } from "./matrix.js";
 
