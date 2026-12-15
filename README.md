@@ -13,7 +13,7 @@ npm install @juvojustin/notifications@0.4.0
 For browser delivery via [Web Push and its Chat SDK adapter](https://github.com/JUVOJustin/web-push#install-from-npm), install the following packages together. If your application already has a compatible Chat SDK instance, [reuse it](#use-your-own-chat-instance).
 
 ```sh
-npm install @juvojustin/notifications@0.4.0 @juvojustin/web-push@0.1.0 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0
+npm install @juvojustin/notifications@0.4.0 @juvojustin/web-push@0.1.1 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0
 ```
 
 You can also download the [0.4.0 release archive](https://github.com/JUVOJustin/notifications/releases/download/v0.4.0/juvojustin-notifications-0.4.0.tgz) and run `pnpm add ./juvojustin-notifications-0.4.0.tgz`.
