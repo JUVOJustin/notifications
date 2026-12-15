@@ -4,7 +4,7 @@ import type {
   PreferenceChange,
   PreferenceMatrix,
   SubscriptionRow,
-} from "./matrix.js";
+} from "@juvojustin/notifications/preferences";
 
 export interface NotificationLabels {
   preferences: string;

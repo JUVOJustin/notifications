@@ -58,7 +58,7 @@ const matrix = await profile.update(
 );
 ```
 
-The choice applies to new events in this context, across subscriptions. Previously queued items keep their original windows. For a profile with a [catalog](subscriptions.md), each configurable channel in `matrix.channels` exposes `digest.choices` and `digest.intervalMinutes`. Wire the [profile controls](elements.md#let-people-choose-a-summary-interval) to the same authenticated update method. You can save the interval and a topic change together in an array. A retired choice falls back to the current default for new events.
+The choice applies to new events in this context, across subscriptions. Previously queued items keep their original windows. For a profile with a [catalog](subscriptions.md), each configurable channel in `matrix.channels` exposes `digest.choices` and `digest.intervalMinutes`. Wire the [headless profile](preferences.md) to the same authenticated update method. You can save the interval and a topic change together in an array. A retired choice falls back to the current default for new events.
 
 ## Inspect and upgrade
 

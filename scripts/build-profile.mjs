@@ -22,7 +22,9 @@ if (
   !script ||
   Object.keys(metafile.inputs).some((path) => path.includes("node_modules/"))
 ) {
-  throw new Error("The browser example must use only the Elements entry point");
+  throw new Error(
+    "The browser example must bundle without runtime dependencies"
+  );
 }
 
 const markup = await readFile("examples/profile.html", "utf-8");

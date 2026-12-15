@@ -7,16 +7,16 @@ Add a personal inbox and scheduled outbound delivery to an existing application.
 Install [Notifications from npm](https://www.npmjs.com/package/@juvojustin/notifications) in your application.
 
 ```sh
-npm install @juvojustin/notifications@0.3.0
+npm install @juvojustin/notifications@0.4.0
 ```
 
 For browser delivery via [Web Push and its Chat SDK adapter](https://github.com/JUVOJustin/web-push#install-from-npm), install the following packages together. If your application already has a compatible Chat SDK instance, [reuse it](#use-your-own-chat-instance).
 
 ```sh
-npm install @juvojustin/notifications@0.3.0 @juvojustin/web-push@0.1.0 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0
+npm install @juvojustin/notifications@0.4.0 @juvojustin/web-push@0.1.0 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0
 ```
 
-You can also download the [0.3.0 release archive](https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/juvojustin-notifications-0.3.0.tgz) and run `pnpm add ./juvojustin-notifications-0.3.0.tgz`.
+You can also download the [0.4.0 release archive](https://github.com/JUVOJustin/notifications/releases/download/v0.4.0/juvojustin-notifications-0.4.0.tgz) and run `pnpm add ./juvojustin-notifications-0.4.0.tgz`.
 
 The ESM package includes TypeScript declarations, [Chat SDK](https://chat-sdk.dev/), versioned SQL migrations and an in-memory recording adapter. The application supplies authentication, authorization, eligible people, templates, translations, Chat SDK adapters and a scheduler. There is no background process or HTTP server to run.
 
@@ -50,7 +50,9 @@ const subscribers = await profile.subscribers({ type: "sprout" });
 await profile.notify({ eventId: "mint-7", type: "sprout", data: "Mint" });
 ```
 
-Read [catalog setup, membership and upgrades](docs/subscriptions.md) before enabling subscriptions. The browser-only [profile controls](docs/elements.md) ship under `@juvojustin/notifications/elements`. Choose a responsive matrix, a stacked list, a compact disclosure list or an individual topic. The components use native HTML controls, support German and English interface strings, and work with an application-supplied save function. [Download the interactive offline demo](https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/profile.html).
+Read [catalog setup, membership and upgrades](docs/subscriptions.md) before enabling subscriptions. The [headless preference store](docs/preferences.md) under `@juvojustin/notifications/preferences` lets your own controls edit subscriptions and digest intervals. The guide includes an example using React and UI SDK. Layout and styling belong to the application.
+
+**Upgrade note.** Version 0.4.0 replaces the optional `/elements` entry point with `/preferences`. Version 0.3.0 still includes the original Web Components. [Download the 0.3.0 offline demo](https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/profile.html).
 
 ## Try it locally
 

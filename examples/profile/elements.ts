@@ -1,8 +1,12 @@
+import { createPreferenceStore } from "@juvojustin/notifications/preferences";
 import type {
   DigestChange,
   PreferenceChange,
   PreferenceMatrix,
-} from "./matrix.js";
+  SaveDigest,
+  SavePreference,
+} from "@juvojustin/notifications/preferences";
+
 import { preferenceStyle } from "./preference-style.js";
 import {
   renderDigests,
@@ -10,23 +14,6 @@ import {
   translations,
 } from "./preference-view.js";
 import type { NotificationLabels } from "./preference-view.js";
-
-export type {
-  ChannelInfo,
-  DigestChange,
-  DigestSetting,
-  PreferenceChange,
-  PreferenceMatrix,
-  SubscriptionRow,
-} from "./matrix.js";
-
-export type { NotificationLabels } from "./preference-view.js";
-
-export type SavePreference = (
-  change: PreferenceChange
-) => Promise<PreferenceMatrix>;
-
-export type SaveDigest = (change: DigestChange) => Promise<PreferenceMatrix>;
 
 export interface NotificationPreferencesElement extends HTMLElement {
   /** Assign a fresh snapshot after loading a profile. Clear it to display the loading state. */
@@ -64,8 +51,6 @@ const preserveFocus = (
   }
 };
 
-type Status = "failed" | "saving" | "saved" | "idle";
-
 const createElementClass = (single: boolean) => {
   class Preferences
     extends HTMLElement
@@ -79,14 +64,10 @@ const createElementClass = (single: boolean) => {
     readonly #content = document.createElement("div");
     readonly #notice = document.createElement("p");
 
-    #data?: PreferenceMatrix;
+    readonly #profile = createPreferenceStore();
     #commit?: SavePreference;
     #commitDigest?: SaveDigest;
     #words: Partial<NotificationLabels> = {};
-    #request?: symbol;
-    #status: Status = "idle";
-    #failed?: PreferenceChange | DigestChange;
-
     constructor() {
       super();
       const frame = document.createElement("div");
@@ -95,8 +76,15 @@ const createElementClass = (single: boolean) => {
       this.#notice.setAttribute("role", "status");
       this.#notice.part.add("status");
       this.#content.addEventListener("click", (event) => {
-        if (this.#request) {
+        if (this.#profile.getSnapshot().status === "saving") {
           event.preventDefault();
+        }
+      });
+      this.#profile.subscribe(() => {
+        if (this.#profile.getSnapshot().status === "saving") {
+          this.#markSaving();
+        } else {
+          this.#render();
         }
       });
       frame.append(this.#notice, this.#content);
@@ -130,13 +118,12 @@ const createElementClass = (single: boolean) => {
     }
 
     get matrix() {
-      return this.#data;
+      return this.#profile.getSnapshot().matrix;
     }
 
     set matrix(matrix: PreferenceMatrix | undefined) {
       this.#expanded.clear();
-      this.#data = matrix;
-      this.#reset();
+      this.#reset(matrix);
     }
 
     get save() {
@@ -146,7 +133,7 @@ const createElementClass = (single: boolean) => {
     set save(save: SavePreference | undefined) {
       if (this.#commit !== save) {
         this.#commit = save;
-        this.#reset();
+        this.#reset(this.matrix);
       }
     }
 
@@ -157,29 +144,19 @@ const createElementClass = (single: boolean) => {
     set saveDigest(save: SaveDigest | undefined) {
       if (this.#commitDigest !== save) {
         this.#commitDigest = save;
-        this.#reset();
+        this.#reset(this.matrix);
       }
     }
 
-    #reset() {
-      this.#request = undefined;
-      this.#status = "idle";
-      this.#failed = undefined;
-      this.#render();
+    #reset(matrix: PreferenceMatrix | undefined) {
+      this.#profile.replace({
+        matrix,
+        save: this.#commit,
+        saveDigest: this.#commitDigest,
+      });
     }
 
-    async #persist<T extends PreferenceChange | DigestChange>(
-      change: T,
-      commit: ((patch: T) => Promise<PreferenceMatrix>) | undefined
-    ) {
-      if (!commit || this.#request || this.hasAttribute("disabled")) {
-        return;
-      }
-
-      const request = Symbol("save");
-      this.#request = request;
-      this.#status = "saving";
-      this.#failed = undefined;
+    #markSaving() {
       this.#content.querySelector(".problem")?.remove();
       this.#notice.className = "saving";
       this.#notice.textContent = translations(this, this.#words).saving;
@@ -190,36 +167,20 @@ const createElementClass = (single: boolean) => {
       )) {
         field.setAttribute("aria-disabled", "true");
       }
+    }
 
-      try {
-        const updated = await commit(change);
-
-        if (this.#request !== request) {
-          return;
-        }
-
-        this.#data = updated;
-        this.#status = "saved";
-      } catch {
-        if (this.#request !== request) {
-          return;
-        }
-
-        this.#status = "failed";
-        this.#failed = change;
-      }
-
-      this.#request = undefined;
-      this.#render();
-
-      if (this.#status === "saved") {
+    async #persist(change: PreferenceChange | DigestChange) {
+      if (
+        !this.hasAttribute("disabled") &&
+        (await this.#profile.update(change))
+      ) {
         const event =
           "subscription" in change
             ? "notification-change"
             : "notification-digest-change";
 
         this.dispatchEvent(
-          new CustomEvent<T>(event, {
+          new CustomEvent(event, {
             bubbles: true,
             composed: true,
             detail: change,
@@ -233,7 +194,9 @@ const createElementClass = (single: boolean) => {
       labels: Required<NotificationLabels>,
       locked: boolean
     ) {
-      const pending = Boolean(this.#request);
+      const state = this.#profile.getSnapshot();
+      const pending = state.status === "saving";
+      const failed = state.status === "failed" ? state.change : undefined;
 
       const singleId = single
         ? (this.getAttribute("subscription") ?? "")
@@ -247,12 +210,10 @@ const createElementClass = (single: boolean) => {
         pending,
         single: singleId,
         failed:
-          this.#failed && "subscription" in this.#failed
-            ? this.#failed.subscription
-            : undefined,
+          failed && "subscription" in failed ? failed.subscription : undefined,
         stacked: single || layout === "list" || layout === "compact",
         expanded: layout === "compact" ? this.#expanded : undefined,
-        change: (change) => this.#persist(change, this.#commit),
+        change: (change) => this.#persist(change),
       });
 
       const digests = single
@@ -262,10 +223,10 @@ const createElementClass = (single: boolean) => {
             disabled: !this.#commitDigest || locked,
             pending,
             failed:
-              this.#failed && "intervalMinutes" in this.#failed
-                ? this.#failed.channel
+              failed && "intervalMinutes" in failed
+                ? failed.channel
                 : undefined,
-            change: (change) => this.#persist(change, this.#commitDigest),
+            change: (change) => this.#persist(change),
           });
 
       return { view, digests };
@@ -277,7 +238,8 @@ const createElementClass = (single: boolean) => {
       }
 
       const labels = translations(this, this.#words);
-      const style = preferenceStyle(this.#data?.channels.length ?? 0);
+      const { matrix, status } = this.#profile.getSnapshot();
+      const style = preferenceStyle(matrix?.channels.length ?? 0);
 
       if (this.#style.textContent !== style) {
         this.#style.textContent = style;
@@ -285,11 +247,11 @@ const createElementClass = (single: boolean) => {
 
       this.#content.setAttribute(
         "aria-busy",
-        String(Boolean(this.#request) || !this.#data)
+        String(status === "saving" || !matrix)
       );
-      this.#notice.className = this.#status;
+      this.#notice.className = status;
 
-      if (!this.#data) {
+      if (!matrix) {
         this.#notice.textContent = labels.loading;
         preserveFocus(this.#root, this.#content);
 
@@ -297,7 +259,7 @@ const createElementClass = (single: boolean) => {
       }
 
       const locked = this.hasAttribute("disabled");
-      const { view, digests } = this.#views(this.#data, labels, locked);
+      const { view, digests } = this.#views(matrix, labels, locked);
 
       const editable =
         !locked &&
@@ -306,8 +268,7 @@ const createElementClass = (single: boolean) => {
 
       const hint = editable ? labels.automatic : labels.readOnly;
       const info = digests || view instanceof HTMLTableElement ? hint : "";
-      this.#notice.textContent =
-        this.#status === "idle" ? info : labels[this.#status];
+      this.#notice.textContent = status === "idle" ? info : labels[status];
 
       preserveFocus(
         this.#root,

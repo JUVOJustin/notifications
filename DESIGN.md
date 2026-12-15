@@ -1,5 +1,5 @@
 ---
-name: Notification profile
+name: Notification profile demo
 colors:
   surface: "#fcfefd"
   text: "#142b28"
@@ -29,10 +29,10 @@ spacing:
   gap: 0.75rem
 ---
 
-# Notification profile
+# Notification profile demo
 
 The controls sit inside an existing account page. Inherit the host typography, direction and color scheme. Use the accent for selected controls and saved states, with a text explanation for errors or unavailable choices. Keep keyboard focus distinct in both themes and in forced colors.
 
 Show channel-wide delivery intervals once, above the topic list. Keep the label with each native select. Omit the interval section for fixed schedules and single-topic views. Use grouped rows for scanning, stacked controls in narrow containers and disclosure buttons for the compact list. Reserve enough space for translated labels to wrap.
 
-See [profile controls](docs/elements.md) for the public tokens, shadow parts and layouts.
+These visual guidelines apply only to the offline example. Applications supply their own design system when using the [headless preference store](docs/preferences.md).

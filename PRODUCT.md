@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Framework-independent Web Components chosen to embed in an existing profile, including React applications.
+The library provides a framework-independent preference store. Applications compose their own controls and supply styles. The offline demo uses Web Components to illustrate several layouts.
 
 ## Users
 
@@ -24,4 +24,4 @@ Controls are embedded in a host profile at a range of widths. Applications own i
 
 ## Capabilities and Constraints
 
-Render the user’s subscription state for each channel and respect required and unavailable options. The host supplies all real data. Only synthetic examples are allowed. The library stores per-user preferences and resolves eligible recipients on the server.
+Expose the user’s subscription state for each channel and respect required and unavailable options. The host supplies all real data. Only synthetic examples are allowed. The library stores per-user preferences and resolves eligible recipients on the server.

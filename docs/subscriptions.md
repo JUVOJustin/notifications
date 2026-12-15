@@ -117,4 +117,4 @@ Apply `migrate(db)` before activating the new catalog. Migration `0002_subscript
 
 For registered types, `getPreference` and `setPreference` operate on the corresponding default-context subscription. An edit then affects all types in that subscription. Types outside the catalog continue to use their existing independent settings. Drain older workers before enabling new subscriptions. Version 0.1 rejects an unknown migration ledger and cannot enforce the new choices.
 
-See the [working example](https://github.com/JUVOJustin/notifications/blob/main/examples/subscriptions.mjs) and [profile controls](elements.md).
+See the [working example](https://github.com/JUVOJustin/notifications/blob/main/examples/subscriptions.mjs) and [headless preference store](preferences.md).

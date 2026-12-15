@@ -21,7 +21,7 @@ The package ships raw, numbered SQL in `migrations/{sqlite,postgres,d1}`. Choose
 
 ## Upgrade from 0.2.0
 
-Stop old dispatchers and writers, let in-flight requests finish and run `migrate(db)` before starting 0.3.0. The new code reads the updated schema even when no schedule is enabled. Migration `0003_digests.sql` adds a nullable interval to existing batches and a table for personal choices. Existing queue entries retain their original delivery rules, due times and IDs. Subscription memberships, choices and inbox items remain intact. Enable [scheduled summaries](digests.md) for new events after upgrading. Keep the corresponding renderers available while scheduled batches are outstanding.
+Stop old dispatchers and writers, let in-flight requests finish and run `migrate(db)` before starting 0.3.0 or later. The new code reads the updated schema even when no schedule is enabled. Migration `0003_digests.sql` adds a nullable interval to existing batches and a table for personal choices. Existing queue entries retain their original delivery rules, due times and IDs. Subscription memberships, choices and inbox items remain intact. Enable [scheduled summaries](digests.md) for new events after upgrading. Keep the corresponding renderers available while scheduled batches are outstanding.
 
 ## Ownership
 
