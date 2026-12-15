@@ -2,11 +2,21 @@
 
 Add a personal inbox and scheduled outbound delivery to an existing application. One event can target people and shared Chat SDK destinations independently. Use a single application database for the queue, inbox, preferences and, if needed, Chat SDK state.
 
-Install the package from [GitHub releases](https://github.com/JUVOJustin/notifications/releases) or download the archive and run `pnpm add ./juvojustin-notifications-0.3.0.tgz`.
+## Install
+
+Install [Notifications from npm](https://www.npmjs.com/package/@juvojustin/notifications) in your application.
 
 ```sh
-pnpm add https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/juvojustin-notifications-0.3.0.tgz
+npm install @juvojustin/notifications@0.3.0
 ```
+
+For browser delivery via [Web Push and its Chat SDK adapter](https://github.com/JUVOJustin/web-push#install-from-npm), install the following packages together. If your application already has a compatible Chat SDK instance, [reuse it](#use-your-own-chat-instance).
+
+```sh
+npm install @juvojustin/notifications@0.3.0 @juvojustin/web-push@0.1.0 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0
+```
+
+You can also download the [0.3.0 release archive](https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/juvojustin-notifications-0.3.0.tgz) and run `pnpm add ./juvojustin-notifications-0.3.0.tgz`.
 
 The ESM package includes TypeScript declarations, [Chat SDK](https://chat-sdk.dev/), versioned SQL migrations and an in-memory recording adapter. The application supplies authentication, authorization, eligible people, templates, translations, Chat SDK adapters and a scheduler. There is no background process or HTTP server to run.
 
