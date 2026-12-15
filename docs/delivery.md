@@ -36,6 +36,8 @@ Replaying the identical request with the same event ID returns `duplicate: true`
 
 ## Grouping and personal choices
 
+Use [scheduled summaries](digests.md) to collect every eligible message on a channel at regular clock times. Use a delivery group for a window that starts with activity on a particular entity. When a scheduled summary is active, it replaces the group for that channel. Set `digest: false` on a type's channel to keep its original behavior.
+
 ```ts
 const updates = {
   id: "garden",

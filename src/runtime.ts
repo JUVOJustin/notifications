@@ -1,6 +1,7 @@
 import { compileCatalog } from "./catalog.js";
 import type { ChatPort, Options } from "./contracts.js";
 import { registry } from "./definitions.js";
+import { compileDigests } from "./digests.js";
 import type { Database, Statement, SqlValue } from "./storage.js";
 import { integer, key, sql } from "./values.js";
 
@@ -13,6 +14,7 @@ export const configure = (chat: ChatPort, options: Options) => {
     chat,
     db,
     ...declared,
+    digests: compileDigests(declared.types, options.digests ?? []),
     catalog: compileCatalog(declared.types, options.catalog),
     now: () => integer(now(), "clock"),
     defaultLocale: key(options.defaultLocale ?? "en", "default locale"),

@@ -64,6 +64,8 @@ export type MaybeAsync<T> = T | Promise<T>;
 export interface ChannelDefinition<T> {
   enabledByDefault?: boolean;
   delayMs?: number;
+  /** Set to false to keep this type on its normal delivery path even when a digest is active. */
+  digest?: false;
   /** A personal read signal cancels a queued delivery. Defaults to true. */
   unlessRead?: boolean;
   group?: { id: string; key: (context: Template<T>) => string };
@@ -105,6 +107,24 @@ export interface Digest {
   entries: readonly DigestEntry[];
 }
 
+export interface DigestWindow {
+  intervalMinutes: number;
+  /** UTC slot boundaries in epoch milliseconds. A new event at endsAt joins a later slot. */
+  startsAt: number;
+  endsAt: number;
+}
+
+export type ScheduledDigest = Digest & DigestWindow;
+
+export interface DigestDefinition {
+  channel: string;
+  /** Whole minutes from UTC epoch boundaries. Zero uses the channel's usual delivery rules. */
+  intervalMinutes: number;
+  /** Allow personal overrides for this channel. Include the default and use 0 for normal delivery. */
+  choices?: readonly number[];
+  render: (digest: ScheduledDigest) => MaybeAsync<Post | null>;
+}
+
 export interface DeliveryGroup {
   id: string;
   channel: string;
@@ -144,6 +164,8 @@ export interface Delivery {
   status: DeliveryStatus;
   cancelled: string | null;
   dueAt: number;
+  /** The original scheduled slot, even if a retry changes dueAt. */
+  digest?: DigestWindow;
   attempts: number;
   messageId: string | null;
   updatedAt: number;
@@ -163,6 +185,7 @@ export interface Options {
   db: Database;
   types: readonly NotificationType[];
   groups?: readonly DeliveryGroup[];
+  digests?: readonly DigestDefinition[];
   catalog?: SubscriptionCatalog;
   defaultLocale?: string;
   now?: () => number;

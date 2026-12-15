@@ -33,7 +33,7 @@ const catalog = {
 } satisfies SubscriptionCatalog;
 ```
 
-A subscription can cover many types. A type has at most one subscription, so a person has one switch for that type in a given context. Use a digest group to combine deliveries across subscriptions. The UI shows the union of each row's available channels. Selection for a single type only includes channels it supports. Supply a label for each available channel. Labels, descriptions and group names accept strings or synchronous translation functions. Keep IDs stable across translations and deployments.
+A subscription can cover many types. A type has at most one subscription, so a person has one switch for that type in a given context. Use [scheduled summaries](digests.md) to combine deliveries across subscriptions at fixed times. The UI shows the union of each row's available channels. Selection for a single type only includes channels it supports. Supply a label for each available channel. Labels, descriptions and group names accept strings or synchronous translation functions. Keep IDs stable across translations and deployments.
 
 A default switch is on unless the app opts out. Per-channel defaults inherit the type defaults. For a common row, an off default wins if types disagree. Use the subscription's channel rules to override this. `required` locks a setting on. A required inbox or channel also locks its parent switch. People can still edit the other channels. Pausing an optional subscription retains the channel choices so they can be restored. An active row with no selected channels produces no recipients.
 
@@ -57,6 +57,8 @@ const updated = await preferences.update(
 Omit `channel` to change the whole subscription. Pass an array of changes for one validated, atomic save. Invalid channels and attempts to turn a required switch off fail before applying any changes. The returned matrix is the complete saved profile. It contains display labels and flags, with no user IDs, routing data or subscription endpoints.
 
 The application must derive the tenant, context and person from an authenticated session. It must authorize the requested subscription and expose only permitted settings. `matrix` returns every row declared in this catalog, including choices that can be configured before membership. An application can create a scoped wrapper over the same Chat instance with its own permitted catalog. Never take the notification target directly from a browser form.
+
+For channels with selectable [summary intervals](digests.md#save-a-personal-interval), call `preferences.update("fern", { channel: "mail", intervalMinutes: 60 }, "de")`. The selection applies across topics for this person and context. It can be saved in the same array as subscription edits. The matrix includes the selected interval and allowed choices under each configurable channel's `digest` field.
 
 ## Resolve recipients
 

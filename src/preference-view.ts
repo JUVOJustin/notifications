@@ -1,5 +1,6 @@
 import type {
   ChannelInfo,
+  DigestChange,
   PreferenceChange,
   PreferenceMatrix,
   SubscriptionRow,
@@ -20,6 +21,9 @@ export interface NotificationLabels {
   saving: string;
   saved: string;
   failed: string;
+  digests?: string;
+  digestHint?: string;
+  digestInterval?: (minutes: number) => string;
 }
 
 const english = {
@@ -37,7 +41,28 @@ const english = {
   saving: "Saving changes…",
   saved: "Changes saved.",
   failed: "Couldn’t save your change. Please try again.",
-} satisfies NotificationLabels;
+  digests: "Notification summaries",
+  digestHint: "Choose how often to receive a summary of new notifications.",
+  digestInterval: (minutes) => {
+    switch (minutes) {
+      case 0: {
+        return "No summary";
+      }
+
+      case 1: {
+        return "Every minute";
+      }
+
+      case 60: {
+        return "Hourly";
+      }
+
+      default: {
+        return `Every ${minutes} minutes`;
+      }
+    }
+  },
+} satisfies Required<NotificationLabels>;
 
 const german = {
   preferences: "Benachrichtigungen",
@@ -54,7 +79,28 @@ const german = {
   saving: "Änderungen werden gespeichert …",
   saved: "Änderungen gespeichert.",
   failed: "Speichern fehlgeschlagen. Bitte versuche es erneut.",
-} satisfies NotificationLabels;
+  digests: "Zusammenfassungen",
+  digestHint: "Wähle, wie oft du neue Hinweise gesammelt erhalten möchtest.",
+  digestInterval: (minutes) => {
+    switch (minutes) {
+      case 0: {
+        return "Ohne Zusammenfassung";
+      }
+
+      case 1: {
+        return "Jede Minute";
+      }
+
+      case 60: {
+        return "Stündlich";
+      }
+
+      default: {
+        return `Alle ${minutes} Minuten`;
+      }
+    }
+  },
+} satisfies Required<NotificationLabels>;
 
 export const translations = (
   host: HTMLElement,
@@ -82,6 +128,85 @@ const element = <K extends keyof HTMLElementTagNameMap>(
   node.textContent = text;
 
   return node;
+};
+
+interface DigestView {
+  labels: Required<NotificationLabels>;
+  disabled: boolean;
+  pending: boolean;
+  failed?: string;
+  change: (patch: DigestChange) => void;
+}
+
+export const renderDigests = (channels: ChannelInfo[], view: DigestView) => {
+  const fields = element("div", "digest-fields");
+  const { labels } = view;
+  const hint = element("p", "description", labels.digestHint);
+  hint.id = "digest-hint";
+
+  for (const [index, channel] of channels.entries()) {
+    const { digest } = channel;
+
+    if (!digest || digest.choices.length < 2) {
+      continue;
+    }
+
+    const field = element("div", "digest-field");
+    const label = element("label", "", channel.label);
+    const select = element("select");
+    select.part.add("digest");
+    select.id = `digest-${index}`;
+    select.name = JSON.stringify({ digest: channel.id });
+    select.disabled = view.disabled;
+    select.setAttribute("aria-describedby", hint.id);
+    label.htmlFor = select.id;
+
+    if (view.pending && !select.disabled) {
+      select.setAttribute("aria-disabled", "true");
+    }
+
+    for (const minutes of digest.choices) {
+      const option = element("option", "", labels.digestInterval(minutes));
+      option.value = String(minutes);
+      select.append(option);
+    }
+
+    let displayed = String(digest.intervalMinutes);
+    select.value = displayed;
+    select.addEventListener("change", () => {
+      // Some browsers move through options with arrow keys while another save owns the profile.
+      if (select.disabled || select.hasAttribute("aria-disabled")) {
+        select.value = displayed;
+
+        return;
+      }
+
+      displayed = select.value;
+      view.change({ channel: channel.id, intervalMinutes: Number(displayed) });
+    });
+
+    field.append(label, select);
+
+    if (view.failed === channel.id) {
+      const problem = element("span", "problem", labels.failed);
+      problem.setAttribute("aria-hidden", "true");
+      field.append(problem);
+    }
+
+    fields.append(field);
+  }
+
+  if (!fields.childElementCount) {
+    return;
+  }
+
+  const section = element("fieldset", "digests");
+  section.part.add("digests");
+  const body = element("div", "digest-body");
+  body.append(hint, fields);
+  section.append(element("legend", "", labels.digests), body);
+
+  return section;
 };
 
 const heading = (labels: NotificationLabels, channels: ChannelInfo[]) => {

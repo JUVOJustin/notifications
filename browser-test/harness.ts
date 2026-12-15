@@ -90,6 +90,12 @@ export const setup = async (page: Page, initial: PreferenceMatrix = garden) => {
         settings.dataset.last = JSON.stringify(event.detail);
       }
     });
+
+    document.addEventListener("notification-digest-change", (event) => {
+      if (event instanceof CustomEvent) {
+        settings.dataset.lastDigest = JSON.stringify(event.detail);
+      }
+    });
     notifications.registerNotificationElements();
     notifications.registerNotificationElements();
   }, initial);

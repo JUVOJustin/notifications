@@ -19,6 +19,10 @@ For D1 use `d1(env.DB)` from `@juvojustin/notifications/d1`. Each database opera
 
 The package ships raw, numbered SQL in `migrations/{sqlite,postgres,d1}`. Choose one deployment mechanism. Projects with their own migration ledger can apply those files in order and track them themselves. The embedded runner tracks only its own ledger. Avoid editing released migrations. Add the same numbered filename in each dialect and run `node scripts/embed-migrations.mjs` after new migrations. Use one statement per terminating semicolon, with no semicolons inside string literals.
 
+## Upgrade from 0.2.0
+
+Stop old dispatchers and writers, let in-flight requests finish and run `migrate(db)` before starting 0.3.0. The new code reads the updated schema even when no schedule is enabled. Migration `0003_digests.sql` adds a nullable interval to existing batches and a table for personal choices. Existing queue entries retain their original delivery rules, due times and IDs. Subscription memberships, choices and inbox items remain intact. Enable [scheduled summaries](digests.md) for new events after upgrading. Keep the corresponding renderers available while scheduled batches are outstanding.
+
 ## Ownership
 
 The caller creates and closes the database connections. The host application supplies trusted tenant IDs, user IDs and authorization checks, including access to shared targets. The default tenant is `default`. Run all methods on the same `forTenant(id)` scope, including scheduled dispatches. Tenant IDs are data partitions and confer no permissions.

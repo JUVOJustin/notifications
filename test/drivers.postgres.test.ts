@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { checkMigrations, migrate } from "../src/migrations.js";
 import { postgres } from "../src/postgres.js";
+import { upgradeToDigests } from "./digest-upgrade.js";
 
 const connectionString = process.env.NOTIFY_TEST_POSTGRES;
 
@@ -43,6 +44,29 @@ describe("PostgreSQL", () => {
     expect(first.current).toBeGreaterThan(0);
     expect(second).toStrictEqual(first);
     await expect(migrate(db)).resolves.toStrictEqual(first);
+  });
+
+  it("preserves v0.2 deliveries, members and choices while adding digests", async () => {
+    const previous = `${schema}_upgrade`;
+
+    const upgrade = new Pool({
+      connectionString,
+      options: `-c search_path=${previous}`,
+    });
+
+    await pool.query(`CREATE SCHEMA ${previous}`);
+
+    try {
+      const database = postgres(upgrade);
+      await upgradeToDigests(database);
+      await expect(checkMigrations(database)).resolves.toMatchObject({
+        current: 3,
+        pending: [],
+      });
+    } finally {
+      await upgrade.end();
+      await pool.query(`DROP SCHEMA ${previous} CASCADE`);
+    }
   });
 
   it("preserves question marks inside quoted literals and SQL comments", async () => {

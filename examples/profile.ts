@@ -1,5 +1,6 @@
 import { registerNotificationElements } from "@juvojustin/notifications/elements";
 import type {
+  DigestChange,
   PreferenceMatrix,
   PreferenceChange,
 } from "@juvojustin/notifications/elements";
@@ -42,6 +43,23 @@ const save = (change: PreferenceChange) => {
   return Promise.resolve(updated);
 };
 
+const saveDigest = (change: DigestChange) => {
+  const updated = structuredClone(matrix);
+
+  const digest = updated.channels.find(
+    ({ id }) => id === change.channel
+  )?.digest;
+
+  if (!digest?.choices.includes(change.intervalMinutes)) {
+    throw new Error("Unknown digest interval");
+  }
+
+  digest.intervalMinutes = change.intervalMinutes;
+  matrix = updated;
+
+  return Promise.resolve(updated);
+};
+
 const synchronize = (event: Event) => {
   for (const other of panels) {
     if (other !== event.currentTarget) {
@@ -56,6 +74,10 @@ for (const panel of panels) {
   panel.save = save;
   panel.addEventListener("notification-change", synchronize);
 }
+
+profile.saveDigest = saveDigest;
+
+profile.addEventListener("notification-digest-change", synchronize);
 
 reset.addEventListener("click", () => {
   matrix = structuredClone(initialMatrix);

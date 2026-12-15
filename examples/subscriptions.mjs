@@ -99,6 +99,14 @@ export const exampleMatrix = async () => {
     db,
     types,
     catalog,
+    digests: [
+      {
+        channel: "mail",
+        intervalMinutes: 15,
+        choices: [0, 15, 60],
+        render: ({ entries }) => entries.map(({ post }) => post).join("\n"),
+      },
+    ],
     defaultLocale: "de",
     chat: {
       userName: "Example garden",

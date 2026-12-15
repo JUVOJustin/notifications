@@ -31,6 +31,8 @@ for (const file of [
   "package/package.json",
   "package/LICENSE",
   "package/README.md",
+  "package/docs/digests.md",
+  "package/dist/digests.js",
 ]) {
   assert.ok(files.has(file), `Missing ${file}`);
 }
@@ -66,6 +68,7 @@ for (const value of Object.values(packed.exports)) {
 for (const dialect of ["sqlite", "d1", "postgres"]) {
   assert.ok(files.has(`package/migrations/${dialect}/0001_core.sql`));
   assert.ok(files.has(`package/migrations/${dialect}/0002_subscriptions.sql`));
+  assert.ok(files.has(`package/migrations/${dialect}/0003_digests.sql`));
 }
 
 await run(
