@@ -23,6 +23,10 @@ The package ships raw, numbered SQL in `migrations/{sqlite,postgres,d1}`. Choose
 
 Stop old dispatchers and writers, let in-flight requests finish and run `migrate(db)` before starting 0.3.0 or later. The new code reads the updated schema even when no schedule is enabled. Migration `0003_digests.sql` adds a nullable interval to existing batches and a table for personal choices. Existing queue entries retain their original delivery rules, due times and IDs. Subscription memberships, choices and inbox items remain intact. Enable [scheduled summaries](digests.md) for new events after upgrading. Keep the corresponding renderers available while scheduled batches are outstanding.
 
+## Upgrade from 0.4.0
+
+Run `migrate(db)` before starting 0.5.0. Migration `0004_inbox_states.sql` adds nullable seen, dismissed and retired times to inbox items and marks every read item as seen at its read time. Existing items, deliveries and choices remain intact. The new [inbox states](inbox.md) need no configuration.
+
 ## Ownership
 
 The caller creates and closes the database connections. The host application supplies trusted tenant IDs, user IDs and authorization checks, including access to shared targets. The default tenant is `default`. Run all methods on the same `forTenant(id)` scope, including scheduled dispatches. Tenant IDs are data partitions and confer no permissions.

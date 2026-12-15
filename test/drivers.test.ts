@@ -25,7 +25,7 @@ describe("SQLite", () => {
   it("preserves v0.2 deliveries, members and choices while adding digests", async () => {
     await upgradeToDigests(db);
     await expect(checkMigrations(db)).resolves.toMatchObject({
-      current: 3,
+      current: 4,
       pending: [],
     });
   });

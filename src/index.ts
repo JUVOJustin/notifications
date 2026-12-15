@@ -13,7 +13,8 @@ import type { Confirmation } from "./dispatch.js";
 import { enqueue } from "./enqueue.js";
 import { deliveries, feedback, recordFeedback } from "./history.js";
 import type { DeliveryFilter } from "./history.js";
-import { inbox } from "./inbox.js";
+import { inbox, retire } from "./inbox.js";
+import type { RetireOptions } from "./inbox.js";
 import { configure } from "./runtime.js";
 import type { Context } from "./runtime.js";
 import { subscriptionApi } from "./subscriptions.js";
@@ -53,7 +54,7 @@ export type {
 
 export type { Database } from "./storage.js";
 
-export type { Cursor, InboxItem, ListOptions } from "./inbox.js";
+export type { Cursor, InboxItem, ListOptions, RetireOptions } from "./inbox.js";
 
 export type { TypePreference } from "./type-preferences.js";
 
@@ -87,6 +88,7 @@ const scoped = (ctx: Context) => ({
     notify: (event: NotificationEvent) => enqueue(ctx, event, scope),
   }),
   inbox: (userId: string) => inbox(ctx, userId),
+  retire: (options: RetireOptions) => retire(ctx, options),
   getPreference: (userId: string, type: string) =>
     preferencesFor(ctx, userId, lookup(ctx.types, type, "notification type")),
   setPreference: (userId: string, preference: TypePreference) =>

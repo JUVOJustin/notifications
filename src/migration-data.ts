@@ -50,6 +50,18 @@ const bundle1 = [
       "CREATE TABLE nt_digest_choices (\n  tenant TEXT NOT NULL,\n  context_id TEXT NOT NULL,\n  owner_id TEXT NOT NULL,\n  channel TEXT NOT NULL,\n  interval_minutes INTEGER NOT NULL CHECK (interval_minutes >= 0),\n  PRIMARY KEY (tenant, context_id, owner_id, channel)\n)",
     ],
   },
+  {
+    version: 4,
+    name: "0004_inbox_states.sql",
+    checksum:
+      "a16753027716d928ebd13f7148a7fb5764d4dace892588f5320b10578c1f24b5",
+    statements: [
+      "ALTER TABLE nt_items ADD COLUMN seen_at BIGINT",
+      "ALTER TABLE nt_items ADD COLUMN dismissed_at BIGINT",
+      "ALTER TABLE nt_items ADD COLUMN retired_at BIGINT",
+      "UPDATE nt_items SET seen_at = read_at WHERE read_at IS NOT NULL",
+    ],
+  },
 ];
 
 export const migrationData = {

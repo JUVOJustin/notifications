@@ -77,6 +77,99 @@ export const behavior = (name: string, connect: () => Database) => {
         { key: "orchard", total: 2, unread: 2, latest: 0 },
       ]);
     });
+    it("keeps seen, read and dismissed apart and stops deliveries only for read or dismissed items", async () => {
+      const { api, clock } = await garden(connect());
+      const inbox = api.inbox("fern");
+      const one = await api.notify(note("one"));
+      const two = await api.notify(note("two"));
+      const three = await api.notify(note("three", "harvest"));
+      const id = (receipt: typeof one) => required(receipt.items[0]).id;
+
+      const cancelled = async (eventId: string) => {
+        const rows = await api.deliveries(target, { eventId });
+
+        return rows.map((row) => row.cancelled);
+      };
+
+      const states = async (options?: Parameters<typeof inbox.list>[0]) => {
+        const { items } = await inbox.list(options);
+
+        return Object.fromEntries(
+          items.map((item) => [
+            item.eventId,
+            [item.seenAt, item.readAt, item.dismissedAt],
+          ])
+        );
+      };
+
+      await expect(inbox.unseenCount()).resolves.toBe(3);
+      clock.time = minute;
+      await inbox.markSeen([id(one), id(one)]);
+      clock.time = 2 * minute;
+      await inbox.markRead([id(two)]);
+      await inbox.markSeen([id(two)]);
+      await inbox.dismiss([id(three)]);
+      await expect(inbox.unseenCount()).resolves.toBe(0);
+      await expect(inbox.unreadCount()).resolves.toBe(1);
+      await expect(states()).resolves.toStrictEqual({
+        one: [minute, null, null],
+        two: [2 * minute, 2 * minute, null],
+      });
+      await expect(states({ includeDismissed: true })).resolves.toMatchObject({
+        three: [null, null, 2 * minute],
+      });
+      await expect(cancelled("one")).resolves.toStrictEqual([null]);
+      await expect(cancelled("two")).resolves.toStrictEqual(["read"]);
+      await expect(cancelled("three")).resolves.toStrictEqual(["dismissed"]);
+
+      await expect(states({ types: ["harvest"] })).resolves.toStrictEqual({});
+      await inbox.restore([id(three)]);
+      await expect(inbox.unreadCount()).resolves.toBe(2);
+      await expect(cancelled("three")).resolves.toStrictEqual(["dismissed"]);
+      await expect(states({ types: ["harvest"] })).resolves.toStrictEqual({
+        three: [null, null, null],
+      });
+      await expect(
+        states({ unseenOnly: true, types: [] })
+      ).resolves.toStrictEqual({ three: [null, null, null] });
+      const listed = await inbox.list({ groupKey: "orchard", limit: 1 });
+      expect(listed.items[0]?.content).toMatchObject({
+        body: "orchard",
+        actions: [{ id: "visit", label: "View bed", url: "/garden" }],
+      });
+      await expect(inbox.list({ types: ["weed"] })).rejects.toThrow(
+        "Unknown notification type"
+      );
+    });
+    it("retires items for everyone or for named people and stops their deliveries", async () => {
+      const { api } = await garden(connect());
+      await api.notify({ ...note("seed"), users: [user(), user("bay")] });
+      await api.notify(note("leaf"));
+      await api.notify(note("root", "sprout", "meadow"));
+
+      await api.retire({ eventIds: ["seed"], users: ["bay"] });
+      await expect(api.inbox("bay").unreadCount()).resolves.toBe(0);
+      await expect(api.inbox("fern").unreadCount()).resolves.toBe(3);
+
+      await api.retire({ groupKeys: ["orchard"] });
+
+      const { items } = await api
+        .inbox("fern")
+        .list({ includeDismissed: true });
+
+      expect(items.map((item) => item.eventId)).toStrictEqual(["root"]);
+      const seed = await api.deliveries(target, { eventId: "seed" });
+      expect(seed.map((row) => row.cancelled)).toStrictEqual(["retired"]);
+      const root = await api.deliveries(target, { eventId: "root" });
+      expect(root.map((row) => row.cancelled)).toStrictEqual([null]);
+
+      await api.notify(note("bud"));
+      await expect(api.inbox("fern").unreadCount()).resolves.toBe(2);
+      expect(() => api.retire({})).toThrow("Name at least one event ID");
+      expect(() => api.retire({ eventIds: ["bud"], users: [] })).toThrow(
+        "Name at least one user"
+      );
+    });
     it("deduplicates concurrent events across callers and rejects mismatched replays", async () => {
       const { api } = await garden(connect());
 
