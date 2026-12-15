@@ -13,7 +13,7 @@ npm install @juvojustin/notifications@0.4.0
 For browser delivery via [Web Push and its Chat SDK adapter](https://github.com/JUVOJustin/web-push#install-from-npm), install the following packages together. If your application already has a compatible Chat SDK instance, [reuse it](#use-your-own-chat-instance).
 
 ```sh
-npm install @juvojustin/notifications@0.4.0 @juvojustin/web-push@0.1.0 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0
+npm install @juvojustin/notifications@0.4.0 @juvojustin/web-push@0.1.1 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0
 ```
 
 You can also download the [0.4.0 release archive](https://github.com/JUVOJustin/notifications/releases/download/v0.4.0/juvojustin-notifications-0.4.0.tgz) and run `pnpm add ./juvojustin-notifications-0.4.0.tgz`.
@@ -162,6 +162,8 @@ Use Node.js 24, the pnpm version pinned in `package.json` and GNU `timeout`. Run
 
 ## Releases
 
-A maintainer updates the version, checks the lockfile and verifies a clean checkout before publishing the reviewed archive in `artifacts/` to npm with public access. The pack hook removes development scripts and tools. Each public version gets a matching GitHub Release tagged `vX.Y.Z` at its reviewed commit. CI never publishes.
+Update the version in `package.json` on `main`, then publish a GitHub Release from the tag `vX.Y.Z` at that commit. Mark a prerelease such as `0.5.0-beta.1` as a prerelease to publish it under the npm `next` tag. Stable releases use `latest`. The [release workflow](.github/workflows/release.yml) reruns the full verification, packs the library, installs the tarball into an empty consumer project and publishes that same tarball with provenance. It then attaches the tarball and the offline demo to the release.
+
+The npm package owner configures the GitHub Actions trusted publisher for `JUVOJustin/notifications`, workflow `release.yml`. No npm token is stored in the repository. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
 
 [MIT](LICENSE)
