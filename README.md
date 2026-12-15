@@ -162,6 +162,8 @@ Use Node.js 24, the pnpm version pinned in `package.json` and GNU `timeout`. Run
 
 ## Releases
 
-A maintainer updates the version, checks the lockfile and verifies a clean checkout before publishing the reviewed archive in `artifacts/` to npm with public access. The pack hook removes development scripts and tools. Each public version gets a matching GitHub Release tagged `vX.Y.Z` at its reviewed commit. CI never publishes.
+Update the version in `package.json` on `main`, then publish a GitHub Release from the tag `vX.Y.Z` at that commit. Mark a prerelease such as `0.5.0-beta.1` as a prerelease to publish it under the npm `next` tag. Stable releases use `latest`. The [release workflow](.github/workflows/release.yml) reruns the full verification, packs the library, installs the tarball into an empty consumer project and publishes that same tarball with provenance. It then attaches the tarball and the offline demo to the release.
+
+The npm package owner configures the GitHub Actions trusted publisher for `JUVOJustin/notifications`, workflow `release.yml`. No npm token is stored in the repository. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
 
 [MIT](LICENSE)

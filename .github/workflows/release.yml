@@ -1,0 +1,98 @@
+name: Notifications / npm release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notifications-npm
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the tag and release channel
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          node --input-type=module <<'JS'
+          import pkg from './package.json' with { type: 'json' };
+          if (process.env.GITHUB_REF_NAME !== 'v' + pkg.version ||
+              (process.env.PRERELEASE === 'true') !== pkg.version.split('+')[0].includes('-')) {
+            throw new Error('Release tag and prerelease flag must match the package version');
+          }
+          JS
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Install workspace
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium, Firefox and WebKit
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Build and check types and lint
+        run: pnpm run check
+      - name: Test Node
+        run: pnpm run test
+      - name: Run the offline examples
+        run: |
+          node examples/garden.mjs
+          node examples/digests.mjs
+      - name: Test PostgreSQL on a private Unix socket
+        run: bash scripts/test-postgres.sh
+      - name: Test Workers
+        run: pnpm run test:worker
+      - name: Exercise the offline demo in three browsers
+        run: pnpm run test:browser:all
+      - name: Pack, inspect and dry-run the distributable
+        run: pnpm run pack:check
+      - name: Install the tarball into an empty consumer project
+        run: node scripts/consumer-check.mjs
+      - name: Keep the verified release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: |
+            artifacts/juvojustin-notifications-*.tgz
+            artifacts/profile.html
+          if-no-files-found: error
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Download the verified files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - name: Publish the verified tarball with provenance
+        env:
+          DIST_TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}
+        run: npm publish ./juvojustin-notifications-*.tgz --ignore-scripts --registry=https://registry.npmjs.org --access public --provenance --tag "$DIST_TAG"
+      - name: Attach the published tarball and offline demo to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" ./juvojustin-notifications-*.tgz ./profile.html --repo "$GITHUB_REPOSITORY" --clobber
