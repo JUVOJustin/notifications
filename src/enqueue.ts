@@ -10,10 +10,10 @@ import type {
 import { channelOf } from "./definitions.js";
 import { digestEnd, digestSelections } from "./digests.js";
 import { normalizeUsers } from "./members.js";
-import { preferencesFor } from "./preferences.js";
 import { change } from "./runtime.js";
 import type { Changes, Context } from "./runtime.js";
 import { subscribers } from "./subscriptions.js";
+import { preferencesFor } from "./type-preferences.js";
 import { digest, encode, integer, key, lookup, sql } from "./values.js";
 
 interface Request {

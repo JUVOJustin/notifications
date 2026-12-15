@@ -2,7 +2,7 @@ import type {
   DigestChange,
   PreferenceMatrix,
   PreferenceChange,
-} from "@juvojustin/notifications/profile";
+} from "@juvojustin/notifications/preferences";
 
 import { registerNotificationElements } from "./profile/elements.js";
 

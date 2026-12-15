@@ -35,4 +35,4 @@ The controls sit inside an existing account page. Inherit the host typography, d
 
 Show channel-wide delivery intervals once, above the topic list. Keep the label with each native select. Omit the interval section for fixed schedules and single-topic views. Use grouped rows for scanning, stacked controls in narrow containers and disclosure buttons for the compact list. Reserve enough space for translated labels to wrap.
 
-These visual guidelines apply only to the offline example. Applications supply their own design system when using the [headless profile](docs/profile.md).
+These visual guidelines apply only to the offline example. Applications supply their own design system when using the [headless preference store](docs/preferences.md).

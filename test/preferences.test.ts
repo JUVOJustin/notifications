@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { garden } from "../browser-test/garden.js";
-import { createPreferenceProfile } from "../src/profile.js";
-import type { PreferenceMatrix } from "../src/profile.js";
+import { createPreferenceStore } from "../src/preferences.js";
+import type { PreferenceMatrix } from "../src/preferences.js";
 
 const matrix: PreferenceMatrix = {
   ...garden,
@@ -24,34 +24,34 @@ const matrix: PreferenceMatrix = {
 const topic = { subscription: "sprouts", enabled: false };
 const digest = { channel: "mail", intervalMinutes: 60 };
 
-describe("Headless profile", () => {
+describe("Headless store", () => {
   it("shares stable snapshots and stops notifying after unsubscribe", async () => {
-    const profile = createPreferenceProfile({
+    const store = createPreferenceStore({
       matrix,
       save: () => Promise.resolve(garden),
     });
 
-    const initial = profile.getSnapshot();
-    expect(profile.getSnapshot()).toBe(initial);
+    const initial = store.getSnapshot();
+    expect(store.getSnapshot()).toBe(initial);
     const states: string[] = [];
 
-    const unsubscribe = profile.subscribe(() => {
-      states.push(profile.getSnapshot().status);
+    const unsubscribe = store.subscribe(() => {
+      states.push(store.getSnapshot().status);
     });
 
-    await expect(profile.update(topic)).resolves.toBeTruthy();
-    expect(profile.getSnapshot().matrix).toBe(garden);
+    await expect(store.update(topic)).resolves.toBeTruthy();
+    expect(store.getSnapshot().matrix).toBe(garden);
     unsubscribe();
-    profile.replace({});
+    store.replace({});
     expect(states).toStrictEqual(["saving", "saved"]);
-    expect(profile.getSnapshot().matrix).toBeUndefined();
+    expect(store.getSnapshot().matrix).toBeUndefined();
   });
 
   it("serializes writes across topics and digests", async () => {
     const request = Promise.withResolvers<PreferenceMatrix>();
     const writes: unknown[] = [];
 
-    const profile = createPreferenceProfile({
+    const store = createPreferenceStore({
       matrix,
       save(change) {
         writes.push(change);
@@ -65,14 +65,14 @@ describe("Headless profile", () => {
       },
     });
 
-    const pending = profile.update(topic);
-    expect(profile.getSnapshot()).toStrictEqual({
+    const pending = store.update(topic);
+    expect(store.getSnapshot()).toStrictEqual({
       status: "saving",
       change: topic,
       matrix,
     });
-    expect(profile.canUpdate(digest)).toBeFalsy();
-    await expect(profile.update(digest)).resolves.toBeFalsy();
+    expect(store.canUpdate(digest)).toBeFalsy();
+    await expect(store.update(digest)).resolves.toBeFalsy();
     expect(writes).toStrictEqual([topic]);
     request.resolve(garden);
     await expect(pending).resolves.toBeTruthy();
@@ -80,7 +80,7 @@ describe("Headless profile", () => {
 
   it("keeps required, paused and unavailable choices locked", async () => {
     const save = () => Promise.resolve(matrix);
-    const profile = createPreferenceProfile({ matrix, save, saveDigest: save });
+    const store = createPreferenceStore({ matrix, save, saveDigest: save });
 
     const locked = [
       { subscription: "missing", enabled: true },
@@ -93,14 +93,14 @@ describe("Headless profile", () => {
       { channel: "push", intervalMinutes: 15 },
     ];
 
-    expect(locked.some(profile.canUpdate)).toBeFalsy();
-    const results = await Promise.all(locked.map(profile.update));
+    expect(locked.some(store.canUpdate)).toBeFalsy();
+    const results = await Promise.all(locked.map(store.update));
     expect(results.some(Boolean)).toBeFalsy();
     expect(
-      profile.canUpdate({ subscription: "watering", enabled: true })
+      store.canUpdate({ subscription: "watering", enabled: true })
     ).toBeTruthy();
     expect(
-      profile.canUpdate({
+      store.canUpdate({
         subscription: "frost",
         channel: "mail",
         enabled: true,
@@ -110,19 +110,19 @@ describe("Headless profile", () => {
 
   it("supports a loading state and separate permissions for topics and digests", () => {
     const save = () => Promise.resolve(matrix);
-    const profile = createPreferenceProfile({ saveDigest: save });
-    expect(profile.canUpdate(digest)).toBeFalsy();
-    profile.replace({ matrix, saveDigest: save });
-    expect(profile.canUpdate(topic)).toBeFalsy();
-    expect(profile.canUpdate(digest)).toBeTruthy();
-    profile.replace({ matrix, save });
-    expect(profile.canUpdate(digest)).toBeFalsy();
+    const store = createPreferenceStore({ saveDigest: save });
+    expect(store.canUpdate(digest)).toBeFalsy();
+    store.replace({ matrix, saveDigest: save });
+    expect(store.canUpdate(topic)).toBeFalsy();
+    expect(store.canUpdate(digest)).toBeTruthy();
+    store.replace({ matrix, save });
+    expect(store.canUpdate(digest)).toBeFalsy();
   });
 
   it("keeps the last confirmed matrix after failure and allows a retry", async () => {
     const writes: unknown[] = [];
 
-    const profile = createPreferenceProfile({
+    const store = createPreferenceStore({
       matrix,
       saveDigest(change) {
         writes.push(change);
@@ -135,36 +135,36 @@ describe("Headless profile", () => {
       },
     });
 
-    await expect(profile.update(digest)).resolves.toBeFalsy();
-    expect(profile.getSnapshot()).toStrictEqual({
+    await expect(store.update(digest)).resolves.toBeFalsy();
+    expect(store.getSnapshot()).toStrictEqual({
       status: "failed",
       change: digest,
       matrix,
     });
-    await expect(profile.update(digest)).resolves.toBeTruthy();
+    await expect(store.update(digest)).resolves.toBeTruthy();
     expect(writes).toStrictEqual([digest, digest]);
-    expect(profile.getSnapshot().status).toBe("saved");
+    expect(store.getSnapshot().status).toBe("saved");
   });
 
   it("discards late successes and failures when switching users", async () => {
     const first = Promise.withResolvers<PreferenceMatrix>();
     const second = Promise.withResolvers<PreferenceMatrix>();
 
-    const profile = createPreferenceProfile({
+    const store = createPreferenceStore({
       matrix,
       save: () => first.promise,
     });
 
-    const earlier = profile.update(topic);
-    profile.replace({ matrix, saveDigest: () => second.promise });
-    const later = profile.update(digest);
-    profile.replace({ matrix: garden });
-    const current = profile.getSnapshot();
+    const earlier = store.update(topic);
+    store.replace({ matrix, saveDigest: () => second.promise });
+    const later = store.update(digest);
+    store.replace({ matrix: garden });
+    const current = store.getSnapshot();
     first.resolve(matrix);
     second.reject(new Error("obsolete"));
     await expect(earlier).resolves.toBeFalsy();
     await expect(later).resolves.toBeFalsy();
-    expect(profile.getSnapshot()).toBe(current);
+    expect(store.getSnapshot()).toBe(current);
   });
 
   it("never forwards an old change to a replacement callback", async () => {
@@ -176,13 +176,13 @@ describe("Headless profile", () => {
       return Promise.resolve(matrix);
     };
 
-    const profile = createPreferenceProfile({ matrix, save });
-    profile.subscribe(() => {
-      if (profile.getSnapshot().status === "saving") {
-        profile.replace({ matrix: garden, save });
+    const store = createPreferenceStore({ matrix, save });
+    store.subscribe(() => {
+      if (store.getSnapshot().status === "saving") {
+        store.replace({ matrix: garden, save });
       }
     });
-    await expect(profile.update(topic)).resolves.toBeFalsy();
+    await expect(store.update(topic)).resolves.toBeFalsy();
     expect(called).toBeFalsy();
   });
 });

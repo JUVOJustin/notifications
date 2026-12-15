@@ -5,7 +5,7 @@ import type {
   PreferenceChange,
   SaveDigest,
   SavePreference,
-} from "@juvojustin/notifications/profile";
+} from "@juvojustin/notifications/preferences";
 import { expect, test } from "@playwright/test";
 
 import { createNotifications, defineNotification } from "../src/index.js";

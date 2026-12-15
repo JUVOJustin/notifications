@@ -1,11 +1,11 @@
-import { createPreferenceProfile } from "@juvojustin/notifications/profile";
+import { createPreferenceStore } from "@juvojustin/notifications/preferences";
 import type {
   DigestChange,
   PreferenceChange,
   PreferenceMatrix,
   SaveDigest,
   SavePreference,
-} from "@juvojustin/notifications/profile";
+} from "@juvojustin/notifications/preferences";
 
 import { preferenceStyle } from "./preference-style.js";
 import {
@@ -64,7 +64,7 @@ const createElementClass = (single: boolean) => {
     readonly #content = document.createElement("div");
     readonly #notice = document.createElement("p");
 
-    readonly #profile = createPreferenceProfile();
+    readonly #profile = createPreferenceStore();
     #commit?: SavePreference;
     #commitDigest?: SaveDigest;
     #words: Partial<NotificationLabels> = {};

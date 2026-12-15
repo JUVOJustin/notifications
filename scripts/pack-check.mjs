@@ -27,7 +27,7 @@ for (const path of files) {
   assert.match(path, allowed);
   assert.doesNotMatch(
     path,
-    /^package\/dist\/(?:elements|preference-style|preference-view)\./u
+    /^package\/dist\/(?:elements|preference-style|preference-view|profile)\./u
   );
 }
 
@@ -36,7 +36,7 @@ for (const file of [
   "package/LICENSE",
   "package/README.md",
   "package/docs/digests.md",
-  "package/docs/profile.md",
+  "package/docs/preferences.md",
   "package/dist/digests.js",
 ]) {
   assert.ok(files.has(file), `Missing ${file}`);
@@ -58,9 +58,11 @@ assert.equal(packed.publishConfig.access, "public");
 
 assert.ok(packed.dependencies.chat);
 
-assert.ok(packed.exports["./profile"]);
+assert.ok(packed.exports["./preferences"]);
 
 assert.equal(packed.exports["./elements"], undefined);
+
+assert.equal(packed.exports["./profile"], undefined);
 
 assert.equal(packed.scripts, undefined);
 

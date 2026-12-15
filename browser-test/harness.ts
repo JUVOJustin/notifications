@@ -1,7 +1,7 @@
 import type {
   PreferenceChange,
   PreferenceMatrix,
-} from "@juvojustin/notifications/profile";
+} from "@juvojustin/notifications/preferences";
 import type { Page } from "@playwright/test";
 import { build } from "esbuild";
 
