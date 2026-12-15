@@ -1,13 +1,13 @@
 import { DatabaseSync } from "node:sqlite";
 
-import { expect, test } from "@playwright/test";
-
 import type {
   DigestChange,
   PreferenceChange,
   SaveDigest,
   SavePreference,
-} from "../src/elements.js";
+} from "@juvojustin/notifications/profile";
+import { expect, test } from "@playwright/test";
+
 import { createNotifications, defineNotification } from "../src/index.js";
 import { migrate } from "../src/migrations.js";
 import { sqlite } from "../src/sqlite.js";

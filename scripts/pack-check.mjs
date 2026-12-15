@@ -25,6 +25,10 @@ const files = new Set(listing.trim().split("\n"));
 
 for (const path of files) {
   assert.match(path, allowed);
+  assert.doesNotMatch(
+    path,
+    /^package\/dist\/(?:elements|preference-style|preference-view)\./u
+  );
 }
 
 for (const file of [
@@ -32,6 +36,7 @@ for (const file of [
   "package/LICENSE",
   "package/README.md",
   "package/docs/digests.md",
+  "package/docs/profile.md",
   "package/dist/digests.js",
 ]) {
   assert.ok(files.has(file), `Missing ${file}`);
@@ -52,6 +57,10 @@ assert.equal(packed.version, manifest.version);
 assert.equal(packed.publishConfig.access, "public");
 
 assert.ok(packed.dependencies.chat);
+
+assert.ok(packed.exports["./profile"]);
+
+assert.equal(packed.exports["./elements"], undefined);
 
 assert.equal(packed.scripts, undefined);
 

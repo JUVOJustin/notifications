@@ -1,4 +1,4 @@
-import type { PreferenceMatrix } from "../src/elements.js";
+import type { PreferenceMatrix } from "@juvojustin/notifications/profile";
 
 export const garden = {
   channels: [

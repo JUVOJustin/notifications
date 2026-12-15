@@ -1,17 +1,17 @@
 {
   "name": "@juvojustin/notifications",
   "version": "0.3.0",
-  "description": "Durable Chat SDK notifications with personal inboxes, subscriptions, digests and profile Web Components.",
+  "description": "Durable Chat SDK notifications with personal inboxes, subscriptions, digests and headless preference profiles.",
   "keywords": [
     "chat-sdk",
     "cloudflare-d1",
     "digests",
+    "headless",
     "inbox",
     "notifications",
     "postgres",
     "sqlite",
-    "subscriptions",
-    "web-components"
+    "subscriptions"
   ],
   "homepage": "https://github.com/JUVOJustin/notifications#readme",
   "bugs": {
@@ -24,6 +24,9 @@
   },
   "files": [
     "dist",
+    "!dist/elements.*",
+    "!dist/preference-style.*",
+    "!dist/preference-view.*",
     "migrations",
     "docs"
   ],
@@ -58,9 +61,9 @@
       "types": "./dist/testing.d.ts",
       "import": "./dist/testing.js"
     },
-    "./elements": {
-      "types": "./dist/elements.d.ts",
-      "import": "./dist/elements.js"
+    "./profile": {
+      "types": "./dist/profile.d.ts",
+      "import": "./dist/profile.js"
     }
   },
   "publishConfig": {

@@ -1,10 +1,13 @@
+import type {
+  PreferenceChange,
+  PreferenceMatrix,
+} from "@juvojustin/notifications/profile";
 import type { Page } from "@playwright/test";
 import { build } from "esbuild";
 
-import type { PreferenceChange, PreferenceMatrix } from "../src/elements.js";
 import { garden } from "./garden.js";
 
-declare const notifications: typeof import("../src/elements.js");
+declare const notifications: typeof import("../examples/profile/elements.js");
 
 const origin = "https://garden.invalid/";
 
@@ -32,7 +35,7 @@ const markup = `<!doctype html>
 
 const loadUI = async () => {
   const bundle = await build({
-    entryPoints: ["src/elements.ts"],
+    entryPoints: ["examples/profile/elements.ts"],
     platform: "browser",
     bundle: true,
     write: false,

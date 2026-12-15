@@ -40,7 +40,9 @@ const subscribers = await profile.subscribers({ type: "sprout" });
 await profile.notify({ eventId: "mint-7", type: "sprout", data: "Mint" });
 ```
 
-Read [catalog setup, membership and upgrades](docs/subscriptions.md) before enabling subscriptions. The browser-only [profile controls](docs/elements.md) ship under `@juvojustin/notifications/elements`. Choose a responsive matrix, a stacked list, a compact disclosure list or an individual topic. The components use native HTML controls, support German and English interface strings, and work with an application-supplied save function. [Download the interactive offline demo](https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/profile.html).
+Read [catalog setup, membership and upgrades](docs/subscriptions.md) before enabling subscriptions. The [headless profile](docs/profile.md) under `@juvojustin/notifications/profile` lets your own controls edit subscriptions and digest intervals. The guide includes an example using React and UI SDK. Layout and styling belong to the application.
+
+**Upgrade note.** The new profile API replaces the optional `/elements` entry point in the next release. Published version 0.3.0 still includes the original Web Components. [Download the 0.3.0 offline demo](https://github.com/JUVOJustin/notifications/releases/download/v0.3.0/profile.html).
 
 ## Try it locally
 

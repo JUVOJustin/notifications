@@ -1,9 +1,10 @@
-import { registerNotificationElements } from "@juvojustin/notifications/elements";
 import type {
   DigestChange,
   PreferenceMatrix,
   PreferenceChange,
-} from "@juvojustin/notifications/elements";
+} from "@juvojustin/notifications/profile";
+
+import { registerNotificationElements } from "./profile/elements.js";
 
 declare const initialMatrix: PreferenceMatrix;
 
