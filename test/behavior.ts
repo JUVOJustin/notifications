@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
 
 import { createChatState } from "../src/chat-state.js";
+import { defineNotification } from "../src/index.js";
 import { migrate } from "../src/migrations.js";
 import type { Database } from "../src/storage.js";
-import { garden, minute, note, target, user } from "./garden.js";
+import { garden, minute, note, parse, target, user } from "./garden.js";
 import { scheduledDigestTests } from "./scheduled-digests.js";
 import { subscriptionTests } from "./subscriptions.js";
+
+const withStops = (id: string, stopOn: readonly string[]) =>
+  defineNotification({
+    id,
+    parse,
+    inbox: { render: ({ data }) => ({ title: data.plant }) },
+    channels: {
+      mail: { delayMs: 5 * minute, stopOn, render: ({ data }) => data.plant },
+    },
+  });
 
 const required = <T>(value: T | undefined) => {
   if (!value) {
@@ -140,6 +151,53 @@ export const behavior = (name: string, connect: () => Database) => {
       await expect(inbox.list({ types: ["weed"] })).rejects.toThrow(
         "Unknown notification type"
       );
+    });
+    it("lets each channel choose the signals that stop its queued deliveries", async () => {
+      const { api, clock, record } = await garden(connect(), {
+        types: [
+          withStops("ticket", ["seen", "read", "ticket-opened"]),
+          withStops("downtime", []),
+        ],
+      });
+
+      const inbox = api.inbox("fern");
+      const seen = await api.notify(note("seen", "ticket"));
+      const opened = await api.notify(note("opened", "ticket"));
+      const outage = await api.notify(note("outage", "downtime"));
+      const id = (receipt: typeof seen) => required(receipt.items[0]).id;
+
+      await inbox.markSeen([id(seen)]);
+      await inbox.signal("ticket-opened", [id(opened)]);
+      await inbox.markRead([id(outage)]);
+      await inbox.dismiss([id(outage)]);
+      await api.retire({ eventIds: ["outage"] });
+      await inbox.dismiss([id(seen), id(opened)]);
+      const rows = await api.deliveries(target);
+      expect(
+        Object.fromEntries(rows.map((row) => [row.eventId, row.cancelled]))
+      ).toStrictEqual({ seen: "seen", opened: "ticket-opened", outage: null });
+
+      clock.time = 5 * minute;
+      await api.dispatchDue();
+      expect(record.posts).toMatchObject([{ message: "outage" }]);
+      expect(() => inbox.signal("read", [id(seen)])).toThrow(
+        "Use the inbox method for the read signal"
+      );
+      expect(() => inbox.signal("Ticket opened", [id(seen)])).toThrow(
+        "Invalid signal name"
+      );
+      expect(() => withStops("odd", ["ticket_opened"])).toThrow(
+        "Invalid signal name"
+      );
+      expect(() =>
+        defineNotification({
+          id: "both",
+          parse,
+          channels: {
+            mail: { stopOn: [], unlessRead: false, render: () => "x" },
+          },
+        })
+      ).toThrow("Use either stopOn or unlessRead");
     });
     it("retires items for everyone or for named people and stops their deliveries", async () => {
       const { api } = await garden(connect());

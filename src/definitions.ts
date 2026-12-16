@@ -8,6 +8,41 @@ import type {
 } from "./contracts.js";
 import { encode, indexById, integer, key, lookup } from "./values.js";
 
+export const DEFAULT_STOP_SIGNALS = [
+  "dismissed",
+  "read",
+  "resolved",
+  "retired",
+];
+
+/** Lowercase letters, digits and hyphens: safe inside a portable LIKE pattern. */
+const signalName = /^[a-z][a-z0-9-]{0,63}$/u;
+
+export const validSignal = (name: string) => {
+  if (!signalName.test(name)) {
+    throw new TypeError(`Invalid signal name: ${name}`);
+  }
+
+  return name;
+};
+
+const stopSignals = ({
+  stopOn,
+  unlessRead,
+}: Pick<ChannelDefinition<unknown>, "stopOn" | "unlessRead">) => {
+  if (stopOn && unlessRead !== undefined) {
+    throw new TypeError("Use either stopOn or unlessRead on a channel");
+  }
+
+  const names =
+    stopOn ??
+    DEFAULT_STOP_SIGNALS.filter(
+      (name) => unlessRead !== false || name !== "read"
+    );
+
+  return [...new Set(names.map(validSignal))].toSorted();
+};
+
 const bindChannel = <T>(channel: ChannelDefinition<T>) => {
   const { group, render } = channel;
 
@@ -15,7 +50,7 @@ const bindChannel = <T>(channel: ChannelDefinition<T>) => {
     enabledByDefault: channel.enabledByDefault,
     delayMs: channel.delayMs,
     digest: channel.digest,
-    unlessRead: channel.unlessRead,
+    stopOn: stopSignals(channel),
     group: group && { id: group.id, key: (ctx) => group.key(decode(ctx)) },
     render: (ctx) => render({ ...ctx, ...decode<T>(ctx) }),
   } satisfies ChannelDefinition<string>;

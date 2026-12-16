@@ -37,6 +37,7 @@ export type {
   Feedback,
   InboxContent,
   InboxDefinition,
+  InboxSignal,
   Json,
   NotificationDefinition,
   NotificationEvent,

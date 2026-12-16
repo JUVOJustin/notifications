@@ -25,7 +25,7 @@ Stop old dispatchers and writers, let in-flight requests finish and run `migrate
 
 ## Upgrade from 0.4.0
 
-Run `migrate(db)` before starting 0.5.0. Migration `0004_inbox_states.sql` adds nullable seen, dismissed and retired times to inbox items and marks every read item as seen at its read time. Existing items, deliveries and choices remain intact. The new [inbox states](inbox.md) need no configuration.
+Run `migrate(db)` before starting 0.5.0. Migration `0004_inbox_states.sql` adds nullable seen, dismissed and retired times to inbox items and marks every read item as seen at its read time. It also stores the stopping signals of each queued delivery. Existing deliveries keep their behavior: read, resolved, dismissed and retired stop them, and read is left out where `unlessRead` was `false`. Existing items, deliveries and choices remain intact. The new [inbox states](inbox.md) need no configuration.
 
 ## Ownership
 

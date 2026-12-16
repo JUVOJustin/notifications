@@ -1,4 +1,5 @@
 import type { InboxContent } from "./contracts.js";
+import { validSignal } from "./definitions.js";
 import { cancelEmpty, change, stopQueued } from "./runtime.js";
 import type { Changes, Context } from "./runtime.js";
 import type { SqlValue } from "./storage.js";
@@ -194,93 +195,129 @@ const groups = async ({ db, tenant }: Context, user: string, limit: number) => {
   }));
 };
 
-type Signal = "seen" | "read" | "resolved" | "dismissed" | "restored";
+type StateChange = "seen" | "read" | "resolved" | "dismissed" | "restored";
 
-interface SignalDefinition {
+interface StateDefinition {
   set: string;
   unset: string;
   times: number;
-  stops?: string;
+  /** Whether the change is a signal that can stop queued deliveries. */
+  signals: boolean;
 }
 
 /**
- * Each personal signal writes its time once and retries keep the first one. Reading also
- * marks an unseen item as seen. `stops` names the queued deliveries the signal stops.
+ * Each personal state records its time once and retries keep the first one. Reading also
+ * marks an unseen item as seen. A channel's `stopOn` decides which signals stop it.
  */
-const signals = {
-  seen: { set: "seen_at = ?", unset: "seen_at IS NULL", times: 1 },
+const states = {
+  seen: {
+    set: "seen_at = ?",
+    unset: "seen_at IS NULL",
+    times: 1,
+    signals: true,
+  },
   read: {
     set: "read_at = ?, seen_at = COALESCE(seen_at, ?)",
     unset: "read_at IS NULL",
     times: 2,
-    stops: " AND unless_read = 1",
+    signals: true,
   },
   resolved: {
     set: "resolved_at = ?",
     unset: "resolved_at IS NULL",
     times: 1,
-    stops: "",
+    signals: true,
   },
   dismissed: {
     set: "dismissed_at = ?",
     unset: "dismissed_at IS NULL",
     times: 1,
-    stops: "",
+    signals: true,
   },
   restored: {
     set: "dismissed_at = NULL",
     unset: "dismissed_at IS NOT NULL",
     times: 0,
+    signals: false,
   },
-} satisfies Record<Signal, SignalDefinition>;
+} satisfies Record<StateChange, StateDefinition>;
 
-const signal = (
+const reserved = new Set<string>([...Object.keys(states), "retired"]);
+
+/** Matches deliveries whose channel lists the signal in `stopOn`. Names hold no LIKE wildcards. */
+const stopsOn = (name: string) => `%,${name},%`;
+
+const personal = (
   ctx: Context,
   user: string,
   ids: readonly string[],
-  kind: Signal
+  name: string,
+  state?: StateDefinition
 ) => {
   const { tenant } = ctx;
   const distinct = distinctKeys(ids, "ID");
-
-  const definition: SignalDefinition = signals[kind];
+  const signals = state?.signals ?? true;
 
   return change(ctx, (statements) => {
     const now = ctx.now();
-    const times = Array.from({ length: definition.times }, () => now);
 
     for (const chunk of chunks(distinct)) {
       const where = `tenant = ? AND audience = 'user' AND owner_id = ? AND id IN (${placeholders(chunk)})`;
-      statements.push(
-        sql(
-          `UPDATE nt_items SET ${definition.set} WHERE ${where} AND ${definition.unset}`,
-          ...times,
-          tenant,
-          user,
-          ...chunk
-        )
-      );
 
-      if (definition.stops !== undefined) {
+      if (state) {
         statements.push(
-          stopQueued(
-            ctx,
-            kind,
-            `item_id IN (SELECT id FROM nt_items WHERE ${where})${definition.stops}`,
+          sql(
+            `UPDATE nt_items SET ${state.set} WHERE ${where} AND ${state.unset}`,
+            ...Array.from({ length: state.times }, () => now),
             tenant,
             user,
             ...chunk
           )
         );
       }
+
+      if (signals) {
+        statements.push(
+          stopQueued(
+            ctx,
+            name,
+            `item_id IN (SELECT id FROM nt_items WHERE ${where}) AND stop_on LIKE ?`,
+            tenant,
+            user,
+            ...chunk,
+            stopsOn(name)
+          )
+        );
+      }
     }
 
-    if (distinct.length && definition.stops !== undefined) {
+    if (distinct.length && signals) {
       statements.push(cancelEmpty(ctx));
     }
 
     return Promise.resolve();
   });
+};
+
+const applyState = (
+  ctx: Context,
+  user: string,
+  ids: readonly string[],
+  kind: StateChange
+) => personal(ctx, user, ids, kind, states[kind]);
+
+/** An application signal stops the deliveries that name it and changes no inbox state. */
+const custom = (
+  ctx: Context,
+  user: string,
+  name: string,
+  ids: readonly string[]
+) => {
+  if (reserved.has(name)) {
+    throw new TypeError(`Use the inbox method for the ${name} signal`);
+  }
+
+  return personal(ctx, user, ids, validSignal(name));
 };
 
 const retireBy = (
@@ -306,8 +343,9 @@ const retireBy = (
         stopQueued(
           ctx,
           "retired",
-          `item_id IN (SELECT id FROM nt_items WHERE ${where})`,
-          ...params
+          `item_id IN (SELECT id FROM nt_items WHERE ${where}) AND stop_on LIKE ?`,
+          ...params,
+          stopsOn("retired")
         ),
         sql(
           `UPDATE nt_items SET retired_at = ? WHERE ${where}`,
@@ -361,13 +399,16 @@ export const inbox = (ctx: Context, user: string) => {
     groups: (limit = 30) => groups(ctx, user, limit),
     unreadCount: () => count(ctx, user, "i.read_at IS NULL"),
     unseenCount: () => count(ctx, user, "i.seen_at IS NULL"),
-    /** Seeing is weaker than reading: it stops no delivery. */
-    markSeen: (ids: readonly string[]) => signal(ctx, user, ids, "seen"),
-    markRead: (ids: readonly string[]) => signal(ctx, user, ids, "read"),
-    resolve: (ids: readonly string[]) => signal(ctx, user, ids, "resolved"),
-    /** Hide items from the inbox and stop their queued deliveries. */
-    dismiss: (ids: readonly string[]) => signal(ctx, user, ids, "dismissed"),
+    markSeen: (ids: readonly string[]) => applyState(ctx, user, ids, "seen"),
+    markRead: (ids: readonly string[]) => applyState(ctx, user, ids, "read"),
+    resolve: (ids: readonly string[]) => applyState(ctx, user, ids, "resolved"),
+    /** Hide items from the inbox. Their read and seen state stay as they were. */
+    dismiss: (ids: readonly string[]) =>
+      applyState(ctx, user, ids, "dismissed"),
     /** Show dismissed items again. Stopped deliveries stay stopped. */
-    restore: (ids: readonly string[]) => signal(ctx, user, ids, "restored"),
+    restore: (ids: readonly string[]) => applyState(ctx, user, ids, "restored"),
+    /** Send an application signal, for example `ticket-opened`, to stop deliveries that name it. */
+    signal: (name: string, ids: readonly string[]) =>
+      custom(ctx, user, name, ids),
   };
 };

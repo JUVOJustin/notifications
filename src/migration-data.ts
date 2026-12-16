@@ -54,12 +54,14 @@ const bundle1 = [
     version: 4,
     name: "0004_inbox_states.sql",
     checksum:
-      "a16753027716d928ebd13f7148a7fb5764d4dace892588f5320b10578c1f24b5",
+      "78d58c36854ed721e7391910e9f7c69bcf5c8771094f7f66a3846f221d17781e",
     statements: [
       "ALTER TABLE nt_items ADD COLUMN seen_at BIGINT",
       "ALTER TABLE nt_items ADD COLUMN dismissed_at BIGINT",
       "ALTER TABLE nt_items ADD COLUMN retired_at BIGINT",
       "UPDATE nt_items SET seen_at = read_at WHERE read_at IS NOT NULL",
+      "ALTER TABLE nt_deliveries ADD COLUMN stop_on TEXT NOT NULL DEFAULT ',dismissed,read,resolved,retired,'",
+      "UPDATE nt_deliveries SET stop_on = ',dismissed,resolved,retired,' WHERE unless_read = 0",
     ],
   },
 ];
