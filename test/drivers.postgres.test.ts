@@ -60,7 +60,7 @@ describe("PostgreSQL", () => {
       const database = postgres(upgrade);
       await upgradeToDigests(database);
       await expect(checkMigrations(database)).resolves.toMatchObject({
-        current: 3,
+        current: 4,
         pending: [],
       });
     } finally {

@@ -61,12 +61,26 @@ export interface Template<T> {
 
 export type MaybeAsync<T> = T | Promise<T>;
 
+/** Inbox signals with their own methods. Applications can name further signals. */
+export type InboxSignal =
+  | "seen"
+  | "read"
+  | "resolved"
+  | "dismissed"
+  | "retired";
+
 export interface ChannelDefinition<T> {
   enabledByDefault?: boolean;
   delayMs?: number;
   /** Set to false to keep this type on its normal delivery path even when a digest is active. */
   digest?: false;
-  /** A personal read signal cancels a queued delivery. Defaults to true. */
+  /**
+   * Signals that stop a queued delivery of this channel: the built-in inbox signals and any
+   * name the application sends with `inbox(user).signal(name, ids)`. Defaults to read,
+   * resolved, dismissed and retired. Pass an empty list for notices that must always arrive.
+   */
+  stopOn?: readonly string[];
+  /** @deprecated Use `stopOn`. `false` removes `read` from the default signals. */
   unlessRead?: boolean;
   group?: { id: string; key: (context: Template<T>) => string };
   /** Return null to veto this delivery. Called before an attempt, including retries. */

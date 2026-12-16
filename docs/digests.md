@@ -45,7 +45,7 @@ A late arrival never pushes earlier items into a later window. The renderer's `s
 
 Run `await notifications.forTenant("garden").dispatchDue(25)` periodically from your scheduler, for example once a minute per tenant. A boundary sets the earliest dispatch time. A late job processes overdue windows separately, up to its batch limit. Empty windows create no work. A window with just one remaining item still uses the summary renderer.
 
-By default, reading a personal item before dispatch removes it from the summary. Set `unlessRead: false` on a type's channel to include read items too. Resolution, opted-out destinations and removed memberships still cancel their queued deliveries. If all items drop out, the adapter receives no message.
+By default, reading, resolving, dismissing or retiring a personal item before dispatch removes it from the summary. A type's channel chooses these signals with [`stopOn`](inbox.md#choose-what-stops-a-delivery). Opted-out destinations and removed memberships always cancel their queued deliveries. If all items drop out, the adapter receives no message.
 
 ## Save a personal interval
 

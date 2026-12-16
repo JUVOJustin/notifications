@@ -68,7 +68,7 @@ Register `groups: [updates]` and reference it from any types sharing the channel
 
 The inbox groups independently by `groupBy`. Set `inbox.required` to retain mandatory entries when a type is off. `enabledByDefault` controls initial inbox or external channel choices. A master switch preserves individual choices. Turning off an external channel cancels queued deliveries permanently. Restoring it applies to new events. An opt-out during an in-flight request prevents a later retry after a confirmed rejection.
 
-Personal channels default to `unlessRead: true`. Set it to `false` for reminders that should wait for `inbox(user).resolve(ids)`. Resolution cancels all remaining personal deliveries for those items. A channel can return `null` before sending, for example after an application lookup. The accepted event payload is a snapshot. All checks of current access and business state remain application responsibilities.
+By default, reading, resolving, dismissing or retiring an item stops its queued deliveries. Set `stopOn` per channel to choose these signals, add `seen` or application signals, or pass an empty list for notices that must always arrive. See [what stops a delivery](inbox.md#choose-what-stops-a-delivery). A channel can return `null` before sending, for example after an application lookup. The accepted event payload is a snapshot. All checks of current access and business state remain application responsibilities.
 
 ## Dispatch and uncertainty
 

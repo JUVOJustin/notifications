@@ -10,7 +10,7 @@ describe("Cloudflare D1", () => {
     const db = d1(env.DB);
     await upgradeToDigests(db);
     await expect(checkMigrations(db)).resolves.toMatchObject({
-      current: 3,
+      current: 4,
       pending: [],
     });
   });

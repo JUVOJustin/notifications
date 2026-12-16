@@ -6,7 +6,7 @@ import type { Database } from "../src/storage.js";
 import { sql } from "../src/values.js";
 import { garden, minute, target, user } from "./garden.js";
 
-/** A v0.2 installation with a saved preference, a member and a pending group delivery. */
+/** A v0.2 installation with a saved preference, a member, a read item and a pending group delivery. */
 export const upgradeToDigests = async (db: Database) => {
   const versions = migrationData[db.dialect].slice(0, 2);
   const routes = JSON.stringify(user().routes);
@@ -41,6 +41,16 @@ export const upgradeToDigests = async (db: Database) => {
     sql(
       "INSERT INTO nt_item_subscriptions VALUES ('park','item','north','plants')"
     ),
+    sql(
+      "INSERT INTO nt_events VALUES ('park','read','sprout','sample',?,0)",
+      JSON.stringify({ plant: "thyme", bed: "plot" })
+    ),
+    sql(
+      `INSERT INTO nt_items (tenant,id,event_id,audience,owner_id,locale,content,created_at,read_at)
+      VALUES ('park','read-item','read','user','fern','en',?,0,?)`,
+      JSON.stringify({ title: "en/thyme" }),
+      minute
+    ),
     sql(`INSERT INTO nt_batches (tenant,id,series,group_id,closes_at,due_at,interval_ms,status,updated_at)
       VALUES ('park','batch','plot','garden',300000,300000,0,'pending',0)`),
     sql(
@@ -52,8 +62,8 @@ export const upgradeToDigests = async (db: Database) => {
 
   await expect(checkMigrations(db)).resolves.toStrictEqual({
     current: 2,
-    latest: 3,
-    pending: ["0003_digests.sql"],
+    latest: 4,
+    pending: ["0003_digests.sql", "0004_inbox_states.sql"],
   });
 
   const { service, clock, record } = await garden(db, {
@@ -83,6 +93,11 @@ export const upgradeToDigests = async (db: Database) => {
       data: { plant: "basil", bed: "plot" },
     });
     await expect(api.inbox("fern").unreadCount()).resolves.toBe(0);
+    await expect(api.inbox("fern").unseenCount()).resolves.toBe(0);
+    const { items } = await api.inbox("fern").list();
+    expect(items).toMatchObject([
+      { eventId: "read", seenAt: minute, readAt: minute, dismissedAt: null },
+    ]);
     clock.time = 5 * minute;
     await api.dispatchDue();
     await expect(

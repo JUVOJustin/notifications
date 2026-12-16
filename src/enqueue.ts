@@ -279,19 +279,21 @@ const prepareItem = async (
         statements
       );
 
-      const unlessRead =
-        kind === "user" && channelOf(type, channel).unlessRead !== false;
+      const stopOn = channelOf(type, channel).stopOn ?? [];
+      // `unless_read` stays filled for hosts that read the 0.4 column.
+      const unlessRead = kind === "user" && stopOn.includes("read");
 
       return sql(
-        `INSERT INTO nt_deliveries (tenant,id,item_id,batch_id,channel,thread_id,unless_read)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO nt_deliveries (tenant,id,item_id,batch_id,channel,thread_id,unless_read,stop_on)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         tenant,
         crypto.randomUUID(),
         id,
         batch,
         channel,
         encode(route),
-        Number(unlessRead)
+        Number(unlessRead),
+        `,${stopOn.join(",")},`
       );
     })
   );

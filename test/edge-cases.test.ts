@@ -5,6 +5,7 @@ import { Chat } from "chat";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defineNotification, withNotifications } from "../src/index.js";
+import type { NotificationDefinition } from "../src/index.js";
 import { migrate } from "../src/migrations.js";
 import { sqlite } from "../src/sqlite.js";
 import { recordingAdapter } from "../src/testing.js";
@@ -25,6 +26,32 @@ const instant = defineNotification({
   inbox: { required: true, render: ({ data }) => ({ title: data.plant }) },
   channels: { mail: { render: ({ data }) => data.plant } },
 });
+
+const label = () => "sprout";
+
+const unusable: {
+  type: NotificationDefinition<ReturnType<typeof parse>>;
+  message: string;
+}[] = [
+  {
+    type: { id: "mute", parse },
+    message: "needs an inbox or an external channel",
+  },
+  {
+    type: { id: "echo", parse, channels: { inbox: { render: label } } },
+    message: "Reserved channel name",
+  },
+  {
+    type: {
+      id: "stray",
+      parse,
+      channels: {
+        chat: { render: label, group: { id: "garden", key: label } },
+      },
+    },
+    message: "group belongs to another channel",
+  },
+];
 
 describe("Dispatch rules", () => {
   let connection: DatabaseSync;
@@ -337,4 +364,13 @@ describe("Dispatch rules", () => {
       garden(database(), { types: [gardenType("sprout"), instant] })
     ).rejects.toThrow("Duplicate");
   });
+
+  it.each(unusable)(
+    "rejects the channel layout of $type.id before anything is sent",
+    async ({ type, message }) => {
+      await expect(
+        garden(database(), { types: [defineNotification(type)] })
+      ).rejects.toThrow(message);
+    }
+  );
 });
