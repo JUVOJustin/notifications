@@ -143,6 +143,10 @@ export const behavior = (name: string, connect: () => Database) => {
       await expect(
         states({ unseenOnly: true, types: [] })
       ).resolves.toStrictEqual({ three: [null, null, null] });
+      await expect(states({ unreadOnly: true })).resolves.toStrictEqual({
+        one: [minute, null, null],
+        three: [null, null, null],
+      });
       const listed = await inbox.list({ groupKey: "orchard", limit: 1 });
       expect(listed.items[0]?.content).toMatchObject({
         body: "orchard",
