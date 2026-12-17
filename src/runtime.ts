@@ -27,6 +27,7 @@ export const configure = (chat: ChatPort, options: Options) => {
     ),
     classifyError: options.classifyError,
     onFeedback: options.onFeedback,
+    pushDigestWarnings: new Set<string>(),
   };
 };
 

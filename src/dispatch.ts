@@ -50,6 +50,26 @@ interface Work {
   adapter: Adapter;
 }
 
+const warnPushDigest = (ctx: Context, channel: string, adapter: Adapter) => {
+  // SAFETY: Chat SDK adapters are objects; a push adapter may declare the optional marker property.
+  const declared = adapter as Adapter & { readonly deliveryKind?: unknown };
+
+  if (declared.deliveryKind !== "push") {
+    return;
+  }
+
+  const identity = `${channel}:${adapter.name}`;
+
+  if (ctx.pushDigestWarnings.has(identity)) {
+    return;
+  }
+
+  ctx.pushDigestWarnings.add(identity);
+  console.warn(
+    `Scheduled summaries are not recommended for push channel "${channel}" (adapter "${adapter.name}"). Prefer email or chat, and replace push cards with a collapse key instead.`
+  );
+};
+
 const nextBatch = async (ctx: Context) => {
   const now = ctx.now();
 
@@ -154,6 +174,10 @@ const render = async (
 
   if (!adapter) {
     throw new Error(`Missing Chat SDK adapter: ${route.adapter}`);
+  }
+
+  if (batch.digest_minutes !== null) {
+    warnPushDigest(ctx, channel, adapter);
   }
 
   return { post, adapter, route };

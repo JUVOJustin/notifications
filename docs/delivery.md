@@ -36,7 +36,7 @@ Replaying the identical request with the same event ID returns `duplicate: true`
 
 ## Grouping and personal choices
 
-Use [scheduled summaries](digests.md) to collect every eligible message on a channel at regular clock times. Use a delivery group for a window that starts with activity on a particular entity. When a scheduled summary is active, it replaces the group for that channel. Set `digest: false` on a type's channel to keep its original behavior.
+Use [scheduled summaries](digests.md) to collect every eligible message on an email or chat channel at regular clock times; keep browser push immediate and replace cards with a collapse key instead. Use a delivery group for a window that starts with activity on a particular entity. When a scheduled summary is active, it replaces the group for that channel. Set `digest: false` on a type's channel to keep its original behavior.
 
 ```ts
 const updates = {
@@ -87,7 +87,7 @@ Adapter exceptions default to `unknown`. Supply `classifyError(error, route)` re
 
 ## Optional feedback and actions
 
-Return a Chat SDK card, a postable object, plain text or another adapter-supported message from a channel renderer. An unsupported native object falls back to its text. For browser notifications, register `createWebPushAdapter` from [@juvojustin/chat-adapter-web-push](https://github.com/JUVOJustin/web-push) on the same bot. Supply a resolver mapping each opaque device ID to a push subscription. The adapter uses [@juvojustin/web-push](https://github.com/JUVOJustin/web-push) to send. A native browser template can use the following shape.
+Return a Chat SDK card, a postable object, plain text or another adapter-supported message from a channel renderer. An unsupported native object falls back to its text. For browser notifications, register `createWebPushAdapter` from [@juvojustin/chat-adapter-web-push](https://github.com/JUVOJustin/web-push) on the same bot. Supply a resolver mapping each opaque device ID to a push subscription. The adapter uses [@juvojustin/web-push](https://github.com/JUVOJustin/web-push) to send. A native browser template can use the following shape. Pass the same `collapseKey` for updates about one record, plus `count` and `silent` when replacing a visible card.
 
 ```ts
 import { webPushNotification } from "@juvojustin/chat-adapter-web-push";

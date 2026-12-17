@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { defineNotification } from "../src/index.js";
 import type { Database, Options } from "../src/index.js";
@@ -179,6 +179,50 @@ export const scheduledDigestTests = (connect: () => Database) => {
           expect.objectContaining({ message: "push · Water ivy, Water mint" }),
         ])
       );
+    });
+
+    it("warns once when a push adapter receives a scheduled summary", async () => {
+      const { api, clock, record } = await garden(connect(), {
+        ...setup,
+        digests: [
+          {
+            channel: "push",
+            intervalMinutes: 15,
+            render: ({ entries }) =>
+              `push · ${entries.map(({ post }) => post).join(", ")}`,
+          },
+        ],
+      });
+
+      Object.assign(record, { deliveryKind: "push" });
+      const person = user();
+      const push = [{ adapter: "record", threadId: "record:browser" }];
+      const warn = vi.spyOn(console, "warn");
+
+      try {
+        await api.notify({
+          ...note("ivy", "watering"),
+          users: [{ ...person, routes: { push } }],
+        });
+        clock.time = 15 * minute;
+        await api.dispatchDue();
+        await api.notify({
+          ...note("mint", "watering"),
+          eventId: "mint-2",
+          users: [{ ...person, routes: { push } }],
+        });
+        clock.time = 30 * minute;
+        await api.dispatchDue();
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]?.[0])).toContain('adapter "record"');
+        expect(record.posts).toMatchObject([
+          { message: "push · Water ivy" },
+          { message: "push · Water mint" },
+        ]);
+      } finally {
+        warn.mockRestore();
+      }
     });
 
     it("keeps queued work on its original schedule when a person resumes normal grouped delivery", async () => {
