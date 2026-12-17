@@ -200,6 +200,8 @@ export interface Options {
   types: readonly NotificationType[];
   groups?: readonly DeliveryGroup[];
   digests?: readonly DigestDefinition[];
+  /** Optional best-effort diagnostic, once per runtime, channel and push adapter registration. */
+  onPushDigestWarning?: (message: string) => MaybeAsync<void>;
   catalog?: SubscriptionCatalog;
   defaultLocale?: string;
   now?: () => number;

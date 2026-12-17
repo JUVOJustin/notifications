@@ -46,6 +46,30 @@ describe("Scheduled delivery lifecycle", () => {
     connection.close();
   });
 
+  it("reports a push digest only after reservation succeeds", async () => {
+    const warnings: string[] = [];
+
+    const { api, clock, record } = await garden(database(), {
+      digests: [summary],
+      onPushDigestWarning: (message) => {
+        warnings.push(message);
+      },
+    });
+
+    Object.assign(record, { deliveryKind: "push" });
+    await api.notify(note("mint"));
+    clock.time = 15 * minute;
+    connection.exec(`CREATE TRIGGER reject_claim BEFORE UPDATE ON nt_batches
+      WHEN NEW.status = 'sending' BEGIN SELECT RAISE(ABORT, 'reservation failed'); END`);
+    await expect(api.dispatchDue()).rejects.toThrow("reservation failed");
+    expect(warnings).toHaveLength(0);
+    expect(record.posts).toHaveLength(0);
+    connection.exec("DROP TRIGGER reject_claim");
+    await api.dispatchDue();
+    expect(warnings).toHaveLength(1);
+    expect(record.posts).toHaveLength(1);
+  });
+
   it("keeps concurrent events in one slot and sends it once across competing dispatchers", async () => {
     const { api, clock, record } = await garden(database(), {
       digests: [summary],

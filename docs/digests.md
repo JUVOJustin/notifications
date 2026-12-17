@@ -4,9 +4,9 @@ Send one message per destination at a fixed interval, even when notifications co
 
 ## Choose channels that fit summaries
 
-Summaries fit email and chat channels such as Slack or Teams. Do not schedule summaries for browser push. Push is meant for something happening now: a delayed push contradicts the channel, a summary card can only open an overview instead of the record, and operating systems already summarize notifications. For Web Push, keep every push immediate and replace visible cards instead: pass a `collapseKey` to `@juvojustin/web-push` so the push service `Topic` and browser `tag` share one key, carry a `count` and the newest destination, and set `silent: true` to throttle sound inside your own interval. See [Replace instead of stacking](https://github.com/JUVOJustin/web-push/tree/main/packages/web-push#replace-instead-of-stacking).
+Use summaries for email and chat channels such as Slack or Teams. Keep browser push immediate so each alert can open the relevant record. For repeated updates, the upcoming [Web Push release](https://github.com/JUVOJustin/web-push/pull/10) supports an opaque `collapseKey` shared by the push service's readable `Topic` header and the browser's `tag`. The application supplies the count, destination and optional `silent` flag. Update the service worker first for count display and silencing. Web Push 0.1.1 and its adapter 0.1.0 lack these features.
 
-A Chat SDK adapter can declare `deliveryKind: "push"`. If a digest is configured for a channel routed to such an adapter, the first dispatch logs one development warning and delivery still follows the configured summary. Existing configurations keep their behavior.
+In this unreleased version of Notifications, set `onPushDigestWarning: (message) => console.warn(message)` in development to log a warning after a scheduled summary is reserved for an adapter declaring `deliveryKind: "push"`. The upcoming Web Push adapter declares this marker. The warning defaults to off and runs at most once per runtime, channel and adapter registration across tenants. Delivery never waits for the callback. Thrown errors and rejected promises do not interrupt delivery.
 
 ## Configure a channel
 
@@ -64,7 +64,7 @@ const matrix = await profile.update(
 );
 ```
 
-The choice applies to new events in this context, across subscriptions. Previously queued items keep their original windows. For a profile with a [catalog](subscriptions.md), only channels with a registered summary expose `digest.choices` and `digest.intervalMinutes` in `matrix.channels`; other channels have no `digest` field. Wire the [headless profile](preferences.md) to the same authenticated update method. You can save the interval and a topic change together in an array. A retired choice falls back to the current default for new events.
+The choice applies to new events in this context, across subscriptions. Previously queued items keep their original windows. For a profile with a [catalog](subscriptions.md), only channels with a registered summary and configured `choices` expose `digest.choices` and `digest.intervalMinutes` in `matrix.channels`; other channels have no `digest` field. Wire the [headless profile](preferences.md) to the same authenticated update method. You can save the interval and a topic change together in an array. A retired choice falls back to the current default for new events.
 
 ## Inspect and upgrade
 

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { defineNotification } from "../src/index.js";
+import {
+  createNotifications,
+  defineNotification,
+  withNotifications,
+} from "../src/index.js";
 import type { Database, Options } from "../src/index.js";
 import {
   garden,
@@ -182,8 +186,14 @@ export const scheduledDigestTests = (connect: () => Database) => {
     });
 
     it("warns once when a push adapter receives a scheduled summary", async () => {
+      const warnings: string[] = [];
+
       const { api, clock, record } = await garden(connect(), {
         ...setup,
+        onPushDigestWarning: (message) => {
+          warnings.push(message);
+          throw new Error("Logger unavailable");
+        },
         digests: [
           {
             channel: "push",
@@ -197,31 +207,99 @@ export const scheduledDigestTests = (connect: () => Database) => {
       Object.assign(record, { deliveryKind: "push" });
       const person = user();
       const push = [{ adapter: "record", threadId: "record:browser" }];
+
+      await api.notify({
+        ...note("ivy", "watering"),
+        users: [{ ...person, routes: { push } }],
+      });
+      clock.time = 15 * minute;
+      await api.dispatchDue();
+      await api.notify({
+        ...note("mint", "watering"),
+        eventId: "mint-2",
+        users: [{ ...person, routes: { push } }],
+      });
+      clock.time = 30 * minute;
+      await api.dispatchDue();
+
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('adapter "record"');
+      expect(record.posts).toMatchObject([
+        { message: "push · Water ivy" },
+        { message: "push · Water mint" },
+      ]);
+    });
+
+    it("only warns for opted-in push registrations after reservation", async () => {
+      const db = connect();
+      const { record, clock, tenant } = await garden(db);
+
+      const options = {
+        db,
+        types: [watering],
+        now: () => clock.time,
+        digests: [
+          { channel: "push", intervalMinutes: 15, render: () => "Water" },
+        ],
+      };
+
+      const push = ["one", "two"].map((adapter) => ({
+        adapter,
+        threadId: "record:browser",
+      }));
+
+      const notify = (eventId: string) => ({
+        ...note(eventId, "watering"),
+        users: [{ ...user(), routes: { push } }],
+      });
+
+      const service = await createNotifications({
+        ...options,
+        chat: {
+          adapters: { one: record, two: record },
+          userName: "Example garden",
+          logger: "silent",
+        },
+      });
+
+      const defaults = service.forTenant(tenant);
+      const warnings: string[] = [];
+
+      const diagnostics = withNotifications(service.chat, {
+        ...options,
+        onPushDigestWarning: (message) => {
+          warnings.push(message);
+
+          return Promise.reject(new Error("Async logger unavailable"));
+        },
+      }).forTenant(tenant);
+
       const warn = vi.spyOn(console, "warn");
 
       try {
-        await api.notify({
-          ...note("ivy", "watering"),
-          users: [{ ...person, routes: { push } }],
-        });
-        clock.time = 15 * minute;
-        await api.dispatchDue();
-        await api.notify({
-          ...note("mint", "watering"),
-          eventId: "mint-2",
-          users: [{ ...person, routes: { push } }],
-        });
-        clock.time = 30 * minute;
-        await api.dispatchDue();
-
-        expect(warn).toHaveBeenCalledTimes(1);
-        expect(String(warn.mock.calls[0]?.[0])).toContain('adapter "record"');
-        expect(record.posts).toMatchObject([
-          { message: "push · Water ivy" },
-          { message: "push · Water mint" },
-        ]);
+        await diagnostics.notify(notify("plain"));
+        clock.time += 15 * minute;
+        await diagnostics.dispatchDue();
+        Object.assign(record, { deliveryKind: "push" });
+        await defaults.notify(notify("default"));
+        clock.time += 15 * minute;
+        await defaults.dispatchDue();
+        await diagnostics.notify(notify("enabled"));
+        clock.time += 15 * minute;
+        expect(warnings).toHaveLength(0);
+        await diagnostics.dispatchDue();
+        expect(warn).not.toHaveBeenCalled();
+        expect(warnings).toHaveLength(2);
+        expect(warnings).toContainEqual(
+          expect.stringContaining('adapter "one"')
+        );
+        expect(warnings).toContainEqual(
+          expect.stringContaining('adapter "two"')
+        );
+        expect(record.posts).toHaveLength(6);
       } finally {
         warn.mockRestore();
+        await service.close();
       }
     });
 
