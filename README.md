@@ -22,7 +22,7 @@ The ESM package includes TypeScript declarations, [Chat SDK](https://chat-sdk.de
 
 ## Scheduled summaries
 
-Collect messages across topics for each recipient. For example, send one email at each quarter hour or on the hour while keeping the inbox immediate. Pass `digests` to `createNotifications` or `withNotifications`. This example combines text-only mail templates.
+Collect messages across topics for each recipient on email or chat channels. For example, send one email at each quarter hour or on the hour while keeping the inbox immediate. Keep browser push immediate. The [upcoming push replacement and diagnostic options](docs/digests.md#choose-channels-that-fit-summaries) are unavailable in the versions above. Pass `digests` to `createNotifications` or `withNotifications`. This example combines text-only mail templates.
 
 ```ts
 import type { DigestDefinition } from "@juvojustin/notifications";

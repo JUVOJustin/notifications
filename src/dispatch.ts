@@ -12,7 +12,7 @@ import { channelOf } from "./definitions.js";
 import { digestWindow } from "./digests.js";
 import { change } from "./runtime.js";
 import type { Changes, Context } from "./runtime.js";
-import { integer, key, lookup, sql } from "./values.js";
+import { encode, integer, key, lookup, sql } from "./values.js";
 
 interface Batch {
   id: string;
@@ -43,12 +43,41 @@ export interface DispatchReport {
 }
 
 interface Work {
+  channel: string;
   batch: Batch;
   attemptId: string;
   post: Post;
   route: Route;
   adapter: Adapter;
 }
+
+const warnPushDigest = async (
+  { pushDigestWarnings }: Context,
+  { adapter, batch, channel, route }: Work
+) => {
+  if (!pushDigestWarnings || batch.digest_minutes === null) {
+    return;
+  }
+
+  try {
+    if (!("deliveryKind" in adapter) || adapter.deliveryKind !== "push") {
+      return;
+    }
+
+    const identity = encode([channel, route.adapter]);
+
+    if (pushDigestWarnings.seen.has(identity)) {
+      return;
+    }
+
+    pushDigestWarnings.seen.add(identity);
+    await pushDigestWarnings.report(
+      `Scheduled summaries are not recommended for push channel "${channel}" (adapter "${route.adapter}"). Prefer email or chat, and replace push cards with a collapse key instead.`
+    );
+  } catch {
+    // A diagnostic failure must never prevent an already reserved delivery.
+  }
+};
 
 const nextBatch = async (ctx: Context) => {
   const now = ctx.now();
@@ -156,7 +185,7 @@ const render = async (
     throw new Error(`Missing Chat SDK adapter: ${route.adapter}`);
   }
 
-  return { post, adapter, route };
+  return { post, adapter, route, channel };
 };
 
 type Claim = Work | DispatchReport | undefined;
@@ -391,6 +420,7 @@ export const dispatchDue = async (ctx: Context, limit = 25) => {
     }
 
     if ("attemptId" in claim) {
+      void warnPushDigest(ctx, claim);
       // oxlint-disable-next-line no-await-in-loop -- Never replay this send during a database retry.
       const result = await deliver(ctx, claim);
       // oxlint-disable-next-line no-await-in-loop -- Commit the outcome before reserving another batch in this series.
