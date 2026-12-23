@@ -7,22 +7,22 @@ Add a personal inbox and scheduled outbound delivery to an existing application.
 Install [Notifications from npm](https://www.npmjs.com/package/@juvojustin/notifications) in your application.
 
 ```sh
-npm install @juvojustin/notifications@0.5.0
+npm install @juvojustin/notifications@0.6.0
 ```
 
 For browser delivery via [Web Push and its Chat SDK adapter](https://github.com/JUVOJustin/web-push#install-from-npm), install the following packages together. If your application already has a compatible Chat SDK instance, [reuse it](#use-your-own-chat-instance).
 
 ```sh
-npm install @juvojustin/notifications@0.5.0 @juvojustin/web-push@0.1.1 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0
+npm install @juvojustin/notifications@0.6.0 @juvojustin/web-push@0.2.0 @juvojustin/chat-adapter-web-push@0.2.0 chat@4.48.0
 ```
 
-You can also download the [0.5.0 release archive](https://github.com/JUVOJustin/notifications/releases/download/v0.5.0/juvojustin-notifications-0.5.0.tgz) and run `pnpm add ./juvojustin-notifications-0.5.0.tgz`.
+You can also download the [0.6.0 release archive](https://github.com/JUVOJustin/notifications/releases/download/v0.6.0/juvojustin-notifications-0.6.0.tgz) and run `pnpm add ./juvojustin-notifications-0.6.0.tgz`.
 
 The ESM package includes TypeScript declarations, [Chat SDK](https://chat-sdk.dev/), versioned SQL migrations and an in-memory recording adapter. The application supplies authentication, authorization, eligible people, templates, translations, Chat SDK adapters and a scheduler. There is no background process or HTTP server to run.
 
 ## Scheduled summaries
 
-Collect messages across topics for each recipient. For example, send one email at each quarter hour or on the hour while keeping the inbox immediate. Pass `digests` to `createNotifications` or `withNotifications`. This example combines text-only mail templates.
+Collect messages across topics for each recipient on email or chat channels. For example, send one email at each quarter hour or on the hour while keeping the inbox immediate. Keep browser push immediate and [replace cards for the same record](docs/digests.md#choose-channels-that-fit-summaries) instead. Pass `digests` to `createNotifications` or `withNotifications`. This example combines text-only mail templates.
 
 ```ts
 import type { DigestDefinition } from "@juvojustin/notifications";

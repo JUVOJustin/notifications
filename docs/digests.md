@@ -1,6 +1,12 @@
 # Scheduled summaries
 
-Send one message per destination at a fixed interval, even when notifications come from different types, subscriptions or entities. The inbox still receives each item as it arrives. Enable summaries separately for each external channel. For example, collect mail every 15 minutes while keeping browser alerts on their own schedule.
+Send one message per destination at a fixed interval, even when notifications come from different types, subscriptions or entities. The inbox still receives each item as it arrives. Enable summaries separately for each external channel. For example, collect mail every 15 minutes while chat posts keep their normal delivery rules.
+
+## Choose channels that fit summaries
+
+Use summaries for email and chat channels such as Slack or Teams. Keep browser push immediate so each alert can open the relevant record. For repeated updates, [Web Push 0.2.0](https://github.com/JUVOJustin/web-push/tree/main/packages/web-push#replace-instead-of-stacking) supports an opaque `collapseKey` shared by the push service's readable `Topic` header and the browser's `tag`. The application supplies the count, destination and optional `silent` flag. Update the service worker first for count display and silencing.
+
+From Notifications 0.6.0, set `onPushDigestWarning: (message) => console.warn(message)` in development to log a warning after a scheduled summary is reserved for an adapter declaring `deliveryKind: "push"`. The Web Push adapter declares this marker from version 0.2.0. The warning defaults to off and runs at most once per runtime, channel and adapter registration across tenants. Delivery never waits for the callback. Thrown errors and rejected promises do not interrupt delivery.
 
 ## Configure a channel
 
@@ -58,7 +64,7 @@ const matrix = await profile.update(
 );
 ```
 
-The choice applies to new events in this context, across subscriptions. Previously queued items keep their original windows. For a profile with a [catalog](subscriptions.md), each configurable channel in `matrix.channels` exposes `digest.choices` and `digest.intervalMinutes`. Wire the [headless profile](preferences.md) to the same authenticated update method. You can save the interval and a topic change together in an array. A retired choice falls back to the current default for new events.
+The choice applies to new events in this context, across subscriptions. Previously queued items keep their original windows. For a profile with a [catalog](subscriptions.md), only channels with a registered summary and configured `choices` expose `digest.choices` and `digest.intervalMinutes` in `matrix.channels`; other channels have no `digest` field. Wire the [headless profile](preferences.md) to the same authenticated update method. You can save the interval and a topic change together in an array. A retired choice falls back to the current default for new events.
 
 ## Inspect and upgrade
 
