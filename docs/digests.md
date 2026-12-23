@@ -4,9 +4,9 @@ Send one message per destination at a fixed interval, even when notifications co
 
 ## Choose channels that fit summaries
 
-Use summaries for email and chat channels such as Slack or Teams. Keep browser push immediate so each alert can open the relevant record. For repeated updates, the upcoming [Web Push release](https://github.com/JUVOJustin/web-push/pull/10) supports an opaque `collapseKey` shared by the push service's readable `Topic` header and the browser's `tag`. The application supplies the count, destination and optional `silent` flag. Update the service worker first for count display and silencing. Web Push 0.1.1 and its adapter 0.1.0 lack these features.
+Use summaries for email and chat channels such as Slack or Teams. Keep browser push immediate so each alert can open the relevant record. For repeated updates, [Web Push 0.2.0](https://github.com/JUVOJustin/web-push/tree/main/packages/web-push#replace-instead-of-stacking) supports an opaque `collapseKey` shared by the push service's readable `Topic` header and the browser's `tag`. The application supplies the count, destination and optional `silent` flag. Update the service worker first for count display and silencing.
 
-In this unreleased version of Notifications, set `onPushDigestWarning: (message) => console.warn(message)` in development to log a warning after a scheduled summary is reserved for an adapter declaring `deliveryKind: "push"`. The upcoming Web Push adapter declares this marker. The warning defaults to off and runs at most once per runtime, channel and adapter registration across tenants. Delivery never waits for the callback. Thrown errors and rejected promises do not interrupt delivery.
+From Notifications 0.6.0, set `onPushDigestWarning: (message) => console.warn(message)` in development to log a warning after a scheduled summary is reserved for an adapter declaring `deliveryKind: "push"`. The Web Push adapter declares this marker from version 0.2.0. The warning defaults to off and runs at most once per runtime, channel and adapter registration across tenants. Delivery never waits for the callback. Thrown errors and rejected promises do not interrupt delivery.
 
 ## Configure a channel
 

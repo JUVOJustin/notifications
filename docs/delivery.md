@@ -87,7 +87,7 @@ Adapter exceptions default to `unknown`. Supply `classifyError(error, route)` re
 
 ## Optional feedback and actions
 
-Return a Chat SDK card, a postable object, plain text or another adapter-supported message from a channel renderer. An unsupported native object falls back to its text. For browser notifications, register `createWebPushAdapter` from [@juvojustin/chat-adapter-web-push](https://github.com/JUVOJustin/web-push) on the same bot. Supply a resolver mapping each opaque device ID to a push subscription. The adapter uses [@juvojustin/web-push](https://github.com/JUVOJustin/web-push) to send. A native browser template can use the following shape. The [upcoming replacement fields](digests.md#choose-channels-that-fit-summaries) require newer packages than the installation example.
+Return a Chat SDK card, a postable object, plain text or another adapter-supported message from a channel renderer. An unsupported native object falls back to its text. For browser notifications, register `createWebPushAdapter` from [@juvojustin/chat-adapter-web-push](https://github.com/JUVOJustin/web-push) on the same bot. Supply a resolver mapping each opaque device ID to a push subscription. The adapter uses [@juvojustin/web-push](https://github.com/JUVOJustin/web-push) to send. A native browser template can use the following shape. The [replacement fields](digests.md#choose-channels-that-fit-summaries) require version 0.2.0 of both Web Push packages.
 
 ```ts
 import { webPushNotification } from "@juvojustin/chat-adapter-web-push";
